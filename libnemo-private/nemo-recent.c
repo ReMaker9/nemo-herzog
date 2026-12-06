@@ -19,6 +19,8 @@
  */
 
 #include "nemo-recent.h"
+#include "nemo-global-preferences.h"
+#include <time.h>
 
 #include <eel/eel-vfs-extensions.h>
 
@@ -36,12 +38,93 @@ nemo_recent_get_manager (void)
 	return manager;
 }
 
+gboolean
+nemo_recent_is_enabled (void)
+{
+    return g_settings_get_boolean (cinnamon_privacy_preferences, NEMO_PREFERENCES_RECENT_ENABLED) &&
+           g_settings_get_int (cinnamon_privacy_preferences, NEMO_PREFERENCES_RECENT_MAX_AGE) != 0;
+}
+
+void
+nemo_recent_add_folder (GFile *location)
+{
+    if (!nemo_recent_is_enabled () || !g_file_is_native (location)) {
+        return;
+    }
+
+    /* The default start location and filesystem root already have shortcuts. */
+    g_autofree char *path = g_file_get_path (location);
+    if (g_strcmp0 (path, g_get_home_dir ()) == 0 || g_strcmp0 (path, "/") == 0) {
+        return;
+    }
+
+    g_autofree char *uri = g_file_get_uri (location);
+    GtkRecentData data = {
+        .mime_type = "inode/directory",
+        .app_name = (char *) g_get_application_name (),
+        .app_exec = "nemo %u",
+        .is_private = TRUE
+    };
+
+    gtk_recent_manager_add_full (nemo_recent_get_manager (), uri, &data);
+}
+
+/* Use Nemo's own timestamp. A later open in another application must not
+ * move a file up in this menu or extend its lifetime here. */
+static time_t
+last_opened_in_nemo (GtkRecentInfo *info)
+{
+    time_t opened = 0;
+    if (gtk_recent_info_has_application (info, g_get_application_name ())) {
+        gtk_recent_info_get_application_info (info, g_get_application_name (), NULL, NULL, &opened);
+    }
+    return opened;
+}
+
+static gint
+compare_recent_items (gconstpointer a, gconstpointer b)
+{
+    time_t first = last_opened_in_nemo ((GtkRecentInfo *) a);
+    time_t second = last_opened_in_nemo ((GtkRecentInfo *) b);
+    return (first < second) - (first > second);
+}
+
+/* The caller owns the list and each GtkRecentInfo reference. */
+GList *
+nemo_recent_get_items (void)
+{
+    if (!nemo_recent_is_enabled ()) {
+        return NULL;
+    }
+
+    gint days = g_settings_get_int (cinnamon_privacy_preferences, NEMO_PREFERENCES_RECENT_MAX_AGE);
+    gint64 cutoff = days < 0 ? 0 : time (NULL) - (gint64) days * 86400;
+    GList *items = gtk_recent_manager_get_items (nemo_recent_get_manager ());
+    GList *next;
+
+    for (GList *l = items; l != NULL; l = next) {
+        GtkRecentInfo *info = l->data;
+        next = l->next;
+        time_t opened = last_opened_in_nemo (info);
+        if (opened == 0 || opened < cutoff) {
+            gtk_recent_info_unref (info);
+            items = g_list_delete_link (items, l);
+        }
+    }
+
+    return g_list_sort (items, compare_recent_items);
+}
+
 void
 nemo_recent_add_file (NemoFile *file,
 			  GAppInfo *application)
 {
 	GtkRecentData recent_data;
 	char *uri;
+
+    if (!nemo_recent_is_enabled ()) {
+        return;
+    }
 
     uri = nemo_file_get_activation_uri (file);
     if (uri == NULL) {

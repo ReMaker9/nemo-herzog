@@ -161,6 +161,7 @@ typedef enum
 #define NEMO_PREFERENCES_SHOW_PLACES_IN_TO_MENUS "show-places-in-to-menus"
 
 #define NEMO_PREFERENCES_RECENT_ENABLED "remember-recent-files"
+#define NEMO_PREFERENCES_RECENT_MAX_AGE "recent-files-max-age"
 
 #define NEMO_PREFERENCES_SIDEBAR_BOOKMARK_BREAKPOINT "sidebar-bookmark-breakpoint"
 

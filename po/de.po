@@ -1,0 +1,45 @@
+# Additional German strings for the local Nemo features.
+# The base catalog is distributed separately by cinnamon-translations.
+msgid ""
+msgstr ""
+"Project-Id-Version: nemo 6.8.5\n"
+"Language: de\n"
+"PO-Revision-Date: 2026-12-06 22:30+0100\n"
+"Last-Translator: IT-Service Herzog\n"
+"Language-Team: German\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/nemo-places-sidebar.c
+msgid "Recently Used"
+msgstr "Zuletzt verwendet"
+
+#: src/nemo-places-sidebar.c
+msgid "Files and folders recently opened in Nemo"
+msgstr "Zuletzt in Nemo geöffnete Dateien und Ordner"
+
+#: src/nemo-places-sidebar.c
+msgid "Folders"
+msgstr "Ordner"
+
+#: src/nemo-places-sidebar.c
+msgid "Files"
+msgstr "Dateien"
+
+#: src/nemo-places-sidebar.c
+msgid "No recent items"
+msgstr "Noch keine Dateien oder Ordner geöffnet"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Select items by typing the start of their names"
+msgstr "Dateien und Ordner durch Eingabe des Namensanfangs auswählen"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Repeat a prefix to cycle through folders, then files. Turn this off to filter the view as you type."
+msgstr "Gib den Namensanfang erneut ein, um zuerst die passenden Ordner und dann die Dateien durchzugehen. Wenn du diese Option ausschaltest, filtert Nemo die Ansicht beim Tippen."
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Maximum pause between keys (ms)"
+msgstr "Maximale Pause zwischen Tastendrücken (ms)"

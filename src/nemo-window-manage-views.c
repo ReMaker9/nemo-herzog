@@ -59,6 +59,7 @@
 #include <libnemo-private/nemo-monitor.h>
 #include <libnemo-private/nemo-mount-operation.h>
 #include <libnemo-private/nemo-search-directory.h>
+#include <libnemo-private/nemo-recent.h>
 
 #define DEBUG_FLAG NEMO_DEBUG_WINDOW
 #include <libnemo-private/nemo-debug.h>
@@ -1551,6 +1552,10 @@ update_for_new_location (NemoWindowSlot *slot)
 	}
 
 	if (location_really_changed) {
+        if (!NEMO_IS_DESKTOP_WINDOW (window)) {
+            nemo_recent_add_folder (slot->location);
+        }
+
         nemo_window_clear_secondary_pane_location (window);
 		nemo_window_slot_remove_extra_location_widgets (slot);
 
