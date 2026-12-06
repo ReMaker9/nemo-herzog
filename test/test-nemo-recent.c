@@ -1,8 +1,54 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include <glib/gstdio.h>
+#include <eel/eel-vfs-extensions.h>
+#include <libnemo-private/nemo-file-private.h>
 #include <libnemo-private/nemo-global-preferences.h>
 #include <libnemo-private/nemo-recent.h>
+#include <string.h>
 #include <time.h>
+
+static void
+test_file_size (void)
+{
+    g_autofree char *path = g_build_filename (g_get_user_data_dir (), "report.txt", NULL);
+    g_autofree char *uri = g_filename_to_uri (path, NULL, NULL);
+    g_autoptr(GFileInfo) info = g_file_info_new ();
+
+    nemo_global_preferences_init ();
+    g_auto(GStrv) columns = g_settings_get_strv (nemo_list_view_preferences,
+                                                NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS);
+    g_assert_true (g_strv_contains ((const char * const *) columns, "size"));
+
+    if (!gtk_init_check (NULL, NULL)) {
+        g_test_skip ("NemoFile requires a GTK icon theme and display");
+        return;
+    }
+
+    NemoFile *file = nemo_file_get_by_uri (NEMO_RECENT_URI "entry");
+    g_autoptr(GIcon) icon = g_content_type_get_icon ("text/plain");
+    g_file_info_set_icon (info, icon);
+    g_file_info_set_name (info, "entry");
+    g_file_info_set_display_name (info, "report.txt");
+    g_file_info_set_file_type (info, G_FILE_TYPE_REGULAR);
+    g_file_info_set_content_type (info, "text/plain");
+    g_file_info_set_attribute_string (info, G_FILE_ATTRIBUTE_STANDARD_TARGET_URI, uri);
+
+    /* The same history entry must reflect changes to its target on reload. */
+    const char *contents[] = { "abc", "longer text", "" };
+    for (guint i = 0; i < G_N_ELEMENTS (contents); i++) {
+        goffset expected = strlen (contents[i]);
+        g_assert_true (g_file_set_contents (path, contents[i], -1, NULL));
+        nemo_file_update_info (file, info);
+        gint64 deadline = g_get_monotonic_time () + 2 * G_TIME_SPAN_SECOND;
+        while (file->details->size != expected && g_get_monotonic_time () < deadline) {
+            g_main_context_iteration (NULL, FALSE);
+            g_usleep (1000);
+        }
+        g_assert_cmpint (file->details->size, ==, expected);
+    }
+    nemo_file_unref (file);
+    g_remove (path);
+}
 
 static void
 test_history (void)
@@ -64,6 +110,7 @@ main (int argc, char **argv)
     g_setenv ("GSETTINGS_BACKEND", "memory", TRUE);
     g_test_init (&argc, &argv, NULL);
     g_test_add_func ("/recent/retention-and-privacy", test_history);
+    g_test_add_func ("/recent/file-size", test_file_size);
     int result = g_test_run ();
     g_autofree char *nemo = g_build_filename (tmp, "nemo", NULL);
     g_rmdir (nemo);

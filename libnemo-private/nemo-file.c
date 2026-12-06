@@ -2269,6 +2269,24 @@ access_ok (const gchar *path)
     return TRUE;
 }
 
+static void
+recent_size_ready (GObject *source, GAsyncResult *result, gpointer user_data)
+{
+    NemoFile *file = user_data;
+    g_autoptr(GFileInfo) info = g_file_query_info_finish (G_FILE (source), result, NULL);
+    goffset size = -1;
+
+    if (info != NULL && g_file_info_has_attribute (info, G_FILE_ATTRIBUTE_STANDARD_SIZE)) {
+        size = g_file_info_get_size (info);
+    }
+
+    if (!nemo_file_is_gone (file) && file->details->size != size) {
+        file->details->size = size;
+        nemo_file_changed (file);
+    }
+    nemo_file_unref (file);
+}
+
 static gboolean
 update_info_internal (NemoFile *file,
 		      GFileInfo *info,
@@ -2567,7 +2585,15 @@ update_info_internal (NemoFile *file,
 	size = -1;
 	if (g_file_info_has_attribute (info, G_FILE_ATTRIBUTE_STANDARD_SIZE)) {
 		size = g_file_info_get_size (info);
-	}
+    } else if (file_type == G_FILE_TYPE_REGULAR && file->details->activation_uri != NULL &&
+               nemo_directory_is_nemo_recent (file->details->directory)) {
+        /* History stores a reference. Refresh only the target's size, keeping
+         * the time it was opened in Nemo and avoiding I/O on the UI thread. */
+        g_autoptr(GFile) target = nemo_file_get_activation_location (file);
+        size = file->details->size;
+        g_file_query_info_async (target, G_FILE_ATTRIBUTE_STANDARD_SIZE, G_FILE_QUERY_INFO_NONE,
+                                 G_PRIORITY_LOW, NULL, recent_size_ready, nemo_file_ref (file));
+    }
 	if (file->details->size != size) {
 		changed = TRUE;
 	}
