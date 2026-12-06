@@ -101,6 +101,22 @@
 		<placeholder name="Extension Actions"/>
 	</menu>
 	<menu action="View">
+		<placeholder name="View Items Placeholder">
+			<menu action="GroupBy">
+				<menuitem action="GroupNone"/>
+				<separator/>
+				<menuitem action="GroupModified"/>
+				<menuitem action="GroupCreated"/>
+				<menuitem action="GroupType"/>
+				<menuitem action="GroupSize"/>
+				<menuitem action="GroupInitial"/>
+				<menuitem action="GroupExtension"/>
+				<separator/>
+				<menuitem action="GroupReverse"/>
+				<menuitem action="GroupExpand"/>
+				<menuitem action="GroupCollapse"/>
+			</menu>
+		</placeholder>
 		<placeholder name="View Preferences Placeholder">
 			<menuitem name="Reset to Defaults" action="Reset to Defaults"/>
 			<menuitem name="Show Hidden Files" action="Show Hidden Files"/>
@@ -129,6 +145,20 @@
         <menuitem name="OpenAsRoot" action="OpenAsRoot"/>
 		<separator name="View items separator"/>
 		<placeholder name="View Items"/>
+		<menu action="GroupBy">
+			<menuitem action="GroupNone"/>
+			<separator/>
+			<menuitem action="GroupModified"/>
+			<menuitem action="GroupCreated"/>
+			<menuitem action="GroupType"/>
+			<menuitem action="GroupSize"/>
+			<menuitem action="GroupInitial"/>
+			<menuitem action="GroupExtension"/>
+			<separator/>
+			<menuitem action="GroupReverse"/>
+			<menuitem action="GroupExpand"/>
+			<menuitem action="GroupCollapse"/>
+		</menu>
 			<menuitem name="Show Hidden Files" action="Show Hidden Files"/>
 		<separator name="Clipboard separator"/>
 		<placeholder name="File Clipboard Actions">

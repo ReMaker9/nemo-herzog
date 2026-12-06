@@ -70,6 +70,8 @@ nemoCommon_sources = [
   'nemo-view-dnd.c',
   'nemo-view-factory.c',
   'nemo-view.c',
+  'nemo-grouping.c',
+  'nemo-view-groups.c',
   'nemo-window-bookmarks.c',
   'nemo-window-manage-views.c',
   'nemo-window-menus.c',

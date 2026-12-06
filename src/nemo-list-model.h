@@ -31,6 +31,8 @@
 #ifndef NEMO_LIST_MODEL_H
 #define NEMO_LIST_MODEL_H
 
+#include "nemo-view-groups.h"
+
 #define NEMO_TYPE_LIST_MODEL nemo_list_model_get_type()
 #define NEMO_LIST_MODEL(obj) \
   (G_TYPE_CHECK_INSTANCE_CAST ((obj), NEMO_TYPE_LIST_MODEL, NemoListModel))
@@ -108,6 +110,11 @@ void     nemo_list_model_sort_files                        (NemoListModel *model
 
 NemoZoomLevel nemo_list_model_get_zoom_level_from_column_id (int               column);
 int               nemo_list_model_get_column_id_from_zoom_level (NemoZoomLevel zoom_level);
+
+GList *nemo_list_model_group_files (NemoListModel *model);
+void nemo_list_model_set_groups (NemoListModel *model, NemoViewGroups *groups, gboolean resort);
+NemoFileGroup *nemo_list_model_group_at (NemoListModel *model, GtkTreePath *path);
+GtkTreePath *nemo_list_model_group_path (NemoListModel *model, NemoFileGroup *group);
 
 NemoFile *    nemo_list_model_file_for_path (NemoListModel *model, GtkTreePath *path);
 gboolean          nemo_list_model_load_subdirectory (NemoListModel *model, GtkTreePath *path, NemoDirectory **directory);

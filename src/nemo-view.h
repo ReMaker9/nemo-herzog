@@ -59,14 +59,22 @@ typedef struct NemoViewClass NemoViewClass;
 
 typedef struct NemoViewDetails NemoViewDetails;
 
+typedef struct NemoViewGroups NemoViewGroups;
 struct NemoView {
 	GtkScrolledWindow parent;
 
 	NemoViewDetails *details;
+    NemoViewGroups *groups;
+    GtkActionGroup *group_actions;
+    gboolean syncing_groups;
 };
 
 struct NemoViewClass {
 	GtkScrolledWindowClass parent_class;
+
+    GList * (* group_files) (NemoView *view);
+    void (* groups_changed) (NemoView *view, gboolean resort);
+    void (* reveal_group) (NemoView *view);
 
 	/* The 'clear' signal is emitted to empty the view of its contents.
 	 * It must be replaced by each subclass.

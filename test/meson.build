@@ -76,3 +76,12 @@ test('Text viewers',
     'GSETTINGS_SCHEMA_DIR=' + join_paths(meson.project_build_root(), 'libnemo-private'),
   ],
 )
+
+test('Grouping',
+  executable('test-nemo-grouping',
+    [ 'test-nemo-grouping.c', '../src/nemo-grouping.c' ],
+    include_directories: [ rootInclude ],
+    dependencies: [ gio ],
+    c_args: nemo_definitions,
+  )
+)

@@ -43,6 +43,7 @@
 
 #include "nemo-plugin-manager.h"
 #include "nemo-scroll-views.h"
+#include "nemo-view-groups.h"
 #include "nemo-template-config-widget.h"
 #include "nemo-actions.h"
 
@@ -1241,6 +1242,7 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
     bind_builder_bool (builder, nemo_preferences, "scroll_through_views", NEMO_PREFERENCES_SCROLL_THROUGH_VIEWS);
     g_object_bind_property (W ("scroll_through_views"), "active", W ("choose_scroll_levels"),
                             "sensitive", G_BINDING_SYNC_CREATE);
+    nemo_view_groups_bind_preferences (builder);
     g_signal_connect (W ("choose_scroll_levels"), "clicked", G_CALLBACK (choose_scroll_levels), builder);
     bind_builder_bool (builder, nemo_preferences, "type_to_select", NEMO_PREFERENCES_TYPE_TO_SELECT);
     g_settings_bind (nemo_preferences, NEMO_PREFERENCES_RECENT_DAYS,

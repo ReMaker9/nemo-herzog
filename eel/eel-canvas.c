@@ -1678,6 +1678,7 @@ group_add (EelCanvasGroup *group, EelCanvasItem *item)
 	} else
 		group->item_list_end = g_list_append (group->item_list_end, item)->next;
 
+	item->parent_link = group->item_list_end;
 	if ((item->flags & EEL_CANVAS_ITEM_VISIBLE) &&
 	    (group->item.flags & EEL_CANVAS_ITEM_MAPPED)) {
 		if (!(item->flags & EEL_CANVAS_ITEM_REALIZED))
@@ -1700,33 +1701,31 @@ group_remove (EelCanvasGroup *group, EelCanvasItem *item)
 	g_return_if_fail (EEL_IS_CANVAS_GROUP (group));
 	g_return_if_fail (EEL_IS_CANVAS_ITEM (item));
 
-	for (children = group->item_list; children; children = children->next)
-		if (children->data == item) {
-			if (item->flags & EEL_CANVAS_ITEM_MAPPED) {
-				(* EEL_CANVAS_ITEM_GET_CLASS (item)->unmap) (item);
-			}
+	children = item->parent_link;
+	g_return_if_fail (children != NULL && children->data == item);
+	if (item->flags & EEL_CANVAS_ITEM_MAPPED) {
+		(* EEL_CANVAS_ITEM_GET_CLASS (item)->unmap) (item);
+	}
 
-			if (item->flags & EEL_CANVAS_ITEM_REALIZED)
-				(* EEL_CANVAS_ITEM_GET_CLASS (item)->unrealize) (item);
+	if (item->flags & EEL_CANVAS_ITEM_REALIZED)
+		(* EEL_CANVAS_ITEM_GET_CLASS (item)->unrealize) (item);
 
-			if (item->flags & EEL_CANVAS_ITEM_VISIBLE)
-				eel_canvas_queue_resize (item->canvas);
+	if (item->flags & EEL_CANVAS_ITEM_VISIBLE)
+		eel_canvas_queue_resize (item->canvas);
 
-			/* Unparent the child */
+	/* Unparent the child */
 
-			item->parent = NULL;
-			/* item->canvas = NULL; */
-			g_object_unref (G_OBJECT (item));
+	item->parent = NULL;
+	item->parent_link = NULL;
+	/* item->canvas = NULL; */
+	g_object_unref (G_OBJECT (item));
 
-			/* Remove it from the list */
+	/* Remove it from the list */
 
-			if (children == group->item_list_end)
-				group->item_list_end = children->prev;
+	if (children == group->item_list_end)
+		group->item_list_end = children->prev;
 
-			group->item_list = g_list_remove_link (group->item_list, children);
-			g_list_free (children);
-			break;
-		}
+	group->item_list = g_list_delete_link (group->item_list, children);
 }
 
 

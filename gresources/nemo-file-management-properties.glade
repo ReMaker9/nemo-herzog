@@ -655,6 +655,61 @@ along with .  If not, see <http://www.gnu.org/licenses/>.
                               </packing>
                             </child>
                             <child>
+                              <object class="GtkBox">
+                                <property name="visible">True</property>
+                                <property name="orientation">vertical</property>
+                                <property name="spacing">6</property>
+                                <property name="border-width">6</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="visible">True</property>
+                                    <property name="xalign">0</property>
+                                    <property name="label" translatable="yes">Grouping</property>
+                                    <attributes><attribute name="weight" value="bold"/></attributes>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="visible">True</property>
+                                    <property name="margin-start">40</property>
+                                    <property name="spacing">8</property>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="visible">True</property>
+                                        <property name="label" translatable="yes">Default grouping for new folders</property>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkComboBoxText" id="group_default">
+                                        <property name="visible">True</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="group_remember">
+                                    <property name="visible">True</property>
+                                    <property name="margin-start">40</property>
+                                    <property name="label" translatable="yes">Remember grouping per folder</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="group_count">
+                                    <property name="visible">True</property>
+                                    <property name="margin-start">40</property>
+                                    <property name="label" translatable="yes">Show item counts</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="group_state">
+                                    <property name="visible">True</property>
+                                    <property name="margin-start">40</property>
+                                    <property name="label" translatable="yes">Remember expanded and collapsed groups</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
                               <object class="GtkBox" id="vbox3">
                                 <property name="visible">True</property>
                                 <property name="can-focus">False</property>

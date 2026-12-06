@@ -25,6 +25,8 @@
 #include <config.h>
 
 #include "nemo-icon-view.h"
+#include "nemo-view-groups.h"
+#include <libnemo-private/nemo-icon-private.h>
 
 #include "nemo-actions.h"
 #include "nemo-icon-view-container.h"
@@ -269,7 +271,7 @@ nemo_icon_view_supports_manual_layout (NemoIconView *view)
 {
 	g_return_val_if_fail (NEMO_IS_ICON_VIEW (view), FALSE);
 
-	return !nemo_icon_view_is_compact (view);
+	return !NEMO_VIEW (view)->groups && !nemo_icon_view_is_compact (view);
 }
 
 static void
@@ -1776,6 +1778,12 @@ nemo_icon_view_compare_files (NemoIconView   *icon_view,
 {
 	NemoView *view = NEMO_VIEW (icon_view);
 	NemoIconContainer *container = nemo_icon_view_get_icon_container (icon_view);
+    if (view->groups) {
+        GHashTable *files = view->groups->files;
+        int order = nemo_view_groups_compare (g_hash_table_lookup (files, a),
+                                              g_hash_table_lookup (files, b), view->groups);
+        if (order) return order;
+    }
 	gboolean filtering = container != NULL &&
 			     nemo_icon_container_get_filter_highlight (container) != NULL;
 
@@ -1856,7 +1864,7 @@ nemo_icon_view_scroll_event (GtkWidget *widget,
 
 	icon_view = NEMO_ICON_VIEW (widget);
 
-	if (icon_view->details->compact &&
+	if (icon_view->details->compact && !NEMO_VIEW (icon_view)->groups &&
 	    (scroll_event->direction == GDK_SCROLL_UP ||
 	     scroll_event->direction == GDK_SCROLL_DOWN ||
 	     scroll_event->direction == GDK_SCROLL_SMOOTH)) {
@@ -2407,6 +2415,84 @@ icon_container_activate_filter_cb (NemoIconContainer *container,
     return nemo_view_activate_filter (NEMO_VIEW (icon_view), (GdkEventKey *) event);
 }
 
+static GList *
+icon_group_files (NemoView *view)
+{
+    NemoIconContainer *container = get_icon_container (NEMO_ICON_VIEW (view));
+    return g_hash_table_get_keys (container->details->icon_set);
+}
+
+static void
+icon_groups_changed (NemoView *view, gboolean resort)
+{
+    NemoIconView *icon_view = NEMO_ICON_VIEW (view);
+    NemoIconContainer *container = get_icon_container (icon_view);
+    if (resort) {
+        nemo_icon_container_set_auto_layout (container, nemo_icon_view_get_directory_auto_layout (
+                                              icon_view, nemo_view_get_directory_as_file (view)));
+        container->details->needs_resort = TRUE;
+        nemo_icon_container_redo_layout (container);
+        update_layout_menus (icon_view);
+    } else {
+        nemo_icon_container_queue_layout (container);
+    }
+    gtk_widget_queue_draw (GTK_WIDGET (container));
+}
+
+static void
+reveal_icon_group (NemoView *view)
+{
+    GtkWidget *widget = NEMO_ICON_VIEW (view)->details->icon_container;
+    int y = view->groups->focus->y;
+    gtk_adjustment_clamp_page (gtk_scrollable_get_vadjustment (GTK_SCROLLABLE (widget)),
+                               y, y + nemo_view_groups_height (widget));
+}
+
+static gboolean
+draw_icon_groups (GtkWidget *widget, cairo_t *cr, NemoView *view)
+{
+    if (!view->groups) return FALSE;
+    GdkWindow *bin = gtk_layout_get_bin_window (GTK_LAYOUT (widget));
+    if (!gtk_cairo_should_draw_window (cr, bin)) return FALSE;
+    cairo_save (cr);
+    gtk_cairo_transform_to_window (cr, widget, bin);
+    GdkRectangle clip;
+    gdk_cairo_get_clip_rectangle (cr, &clip);
+    int height = nemo_view_groups_height (widget);
+    int width = gtk_widget_get_allocated_width (widget);
+    int left = gtk_adjustment_get_value (gtk_scrollable_get_hadjustment (GTK_SCROLLABLE (widget)));
+    for (GSequenceIter *it = g_sequence_get_begin_iter (view->groups->ordered);
+         !g_sequence_iter_is_end (it); it = g_sequence_iter_next (it)) {
+        NemoFileGroup *group = g_sequence_get (it);
+        if (!group->count || group->y + height < clip.y) continue;
+        if (group->y > clip.y + clip.height) break;
+        nemo_view_groups_draw (view, widget, cr, group, left, group->y, width, height);
+    }
+    cairo_restore (cr);
+    return FALSE;
+}
+
+static gboolean
+group_button_press (GtkWidget *widget, GdkEventButton *event, NemoView *view)
+{
+    if (!view->groups) return FALSE;
+    view->groups->focus = NULL;
+    int height = nemo_view_groups_height (widget);
+    for (GSequenceIter *it = g_sequence_get_begin_iter (view->groups->ordered);
+         !g_sequence_iter_is_end (it); it = g_sequence_iter_next (it)) {
+        NemoFileGroup *group = g_sequence_get (it);
+        if (!group->count) continue;
+        if (group->y > event->y) break;
+        if (event->y < group->y + height) {
+            gtk_widget_grab_focus (widget);
+            if (event->type == GDK_BUTTON_PRESS && event->button == 1) nemo_view_groups_toggle (view, group);
+            if (event->button == 3) nemo_view_pop_up_background_context_menu (view, event);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 static NemoIconContainer *
 create_icon_container (NemoIconView *icon_view)
 {
@@ -2427,6 +2513,9 @@ create_icon_container (NemoIconView *icon_view)
 	gtk_widget_set_can_focus (GTK_WIDGET (icon_container), TRUE);
 
     if (!icon_view->details->is_desktop) {
+        g_signal_connect_object (icon_container, "draw", G_CALLBACK (draw_icon_groups), icon_view, G_CONNECT_AFTER);
+        g_signal_connect_object (icon_container, "button-press-event", G_CALLBACK (group_button_press), icon_view, 0);
+        g_signal_connect_object (icon_container, "key-press-event", G_CALLBACK (nemo_view_groups_key), icon_view, 0);
         nemo_view_set_filter_key_widget (NEMO_VIEW (icon_view), GTK_WIDGET (icon_container));
     }
 
@@ -2772,6 +2861,9 @@ nemo_icon_view_class_init (NemoIconViewClass *klass)
 	GTK_WIDGET_CLASS (klass)->screen_changed = nemo_icon_view_screen_changed;
 	GTK_WIDGET_CLASS (klass)->scroll_event = nemo_icon_view_scroll_event;
 
+    nemo_view_class->groups_changed = icon_groups_changed;
+    nemo_view_class->group_files = icon_group_files;
+    nemo_view_class->reveal_group = reveal_icon_group;
 	nemo_view_class->add_file = nemo_icon_view_add_file;
 	nemo_view_class->begin_loading = nemo_icon_view_begin_loading;
 	nemo_view_class->bump_zoom_level = nemo_icon_view_bump_zoom_level;

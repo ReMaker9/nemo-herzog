@@ -30,6 +30,12 @@
 
 G_BEGIN_DECLS
 
+#define NEMO_PREFERENCES_GROUP_DEFAULT "default-grouping"
+#define NEMO_PREFERENCES_GROUP_REMEMBER "remember-grouping"
+#define NEMO_PREFERENCES_GROUP_SHOW_COUNT "show-group-count"
+#define NEMO_PREFERENCES_GROUP_REMEMBER_STATE "remember-group-state"
+#define NEMO_PREFERENCES_GROUP_LOCATIONS "grouping-locations"
+
 /* Trash options */
 #define NEMO_PREFERENCES_CONFIRM_MOVE_TO_TRASH	"confirm-move-to-trash"
 #define NEMO_PREFERENCES_CONFIRM_TRASH			"confirm-trash"

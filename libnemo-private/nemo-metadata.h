@@ -34,6 +34,7 @@
 
 /* Per-file */
 
+#define NEMO_METADATA_KEY_GROUPING "nemo-grouping"
 #define NEMO_METADATA_KEY_DEFAULT_VIEW		 	"nemo-default-view"
 
 #define NEMO_METADATA_KEY_LOCATION_BACKGROUND_COLOR 	"folder-background-color"

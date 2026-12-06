@@ -948,6 +948,7 @@ nemo_icon_container_update_scroll_region (NemoIconContainer *container)
 		y1 -= GET_VIEW_CONSTANT (container, icon_pad_top) + GET_VIEW_CONSTANT (container, container_pad_top);
 	}
 
+    y2 = MAX (y2, container->details->group_layout_height);
 	x2 -= 1;
 	x2 = MAX(x1, x2);
 
@@ -1061,6 +1062,12 @@ schedule_redo_layout (NemoIconContainer *container)
 		container->details->idle_id = g_idle_add
 			(redo_layout_callback, container);
 	}
+}
+
+void
+nemo_icon_container_queue_layout (NemoIconContainer *container)
+{
+    schedule_redo_layout (container);
 }
 
 void
@@ -5610,11 +5617,10 @@ icon_destroy (NemoIconContainer *container,
 
 	details = container->details;
 
-	item = g_list_find (details->icons, icon);
-	item = item->next ? item->next : item->prev;
+	item = icon->link->next ? icon->link->next : icon->link->prev;
 	icon_to_focus = (item != NULL) ? item->data : NULL;
 
-	details->icons = g_list_remove (details->icons, icon);
+	details->icons = g_list_delete_link (details->icons, icon->link);
 	details->new_icons = g_list_remove (details->new_icons, icon);
 	g_hash_table_remove (details->icon_set, icon->data);
 
@@ -5655,8 +5661,10 @@ icon_destroy (NemoIconContainer *container,
 	icon_free (icon);
 
 	if (was_selected) {
-		/* Coalesce multiple removals causing multiple selection_changed events */
-		details->selection_changed_id = g_idle_add (selection_changed_at_idle_callback, container);
+		details->current_selection_count = -1;
+		if (details->selection_changed_id == 0) {
+			details->selection_changed_id = g_idle_add (selection_changed_at_idle_callback, container);
+		}
 	}
 }
 
@@ -5974,6 +5982,7 @@ nemo_icon_container_add (NemoIconContainer *container,
 
 	/* Put it on both lists. */
 	details->icons = g_list_prepend (details->icons, icon);
+	icon->link = details->icons;
 	details->new_icons = g_list_prepend (details->new_icons, icon);
 
 	g_hash_table_insert (details->icon_set, data, icon);

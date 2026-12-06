@@ -978,6 +978,9 @@ nemo_icon_view_grid_container_align_icons (NemoIconContainer *container)
 
     old_list = container->details->icons;
     container->details->icons = unplaced_icons;
+    for (l = unplaced_icons; l != NULL; l = l->next) {
+        ((NemoIcon *) l->data)->link = l;
+    }
 
     g_list_free (old_list);
 

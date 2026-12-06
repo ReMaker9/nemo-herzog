@@ -24,6 +24,7 @@
 #include <config.h>
 
 #include "nemo-icon-view-container.h"
+#include "nemo-view-groups.h"
 
 #include <string.h>
 #include <errno.h>
@@ -702,9 +703,10 @@ lay_down_one_column (NemoIconContainer *container,
 #define COLUMN_GAP 4
 #define ROW_GAP 10
 
-static void
+static double
 lay_down_icons_horizontal (NemoIconContainer *container,
                GList *icons,
+               GList *end,
                double start_y)
 {
     GList *p, *line_start;
@@ -729,8 +731,8 @@ lay_down_icons_horizontal (NemoIconContainer *container,
 
     g_assert (NEMO_IS_ICON_CONTAINER (container));
 
-    if (icons == NULL) {
-        return;
+    if (icons == end) {
+        return start_y;
     }
 
     positions = g_array_new (FALSE, FALSE, sizeof (NemoCanvasRects));
@@ -753,7 +755,7 @@ lay_down_icons_horizontal (NemoIconContainer *container,
     icon_size /= ppu;
     if (container->details->label_position == NEMO_ICON_LABEL_POSITION_BESIDE) {
         /* Would it be worth caching these bounds for the next loop? */
-        for (p = icons; p != NULL; p = p->next) {
+        for (p = icons; p != end; p = p->next) {
             icon = p->data;
 
             icon_bounds = nemo_icon_canvas_item_get_icon_rectangle (icon->item);
@@ -777,7 +779,7 @@ lay_down_icons_horizontal (NemoIconContainer *container,
     y = start_y + row_gap;
     i = 0;
 
-    for (p = icons; p != NULL; p = p->next) {
+    for (p = icons; p != end; p = p->next) {
         icon = p->data;
 
         if (container->details->fixed_text_height == -1) {
@@ -841,10 +843,12 @@ lay_down_icons_horizontal (NemoIconContainer *container,
                 y += icon_text_gap + icon_size;
             }
 
-        lay_down_one_line (container, line_start, NULL, y, icon_size, positions, TRUE, column_gap);
+        lay_down_one_line (container, line_start, end, y, icon_size, positions, TRUE, column_gap);
     }
 
     g_array_free (positions, TRUE);
+    return y + row_gap + (container->details->label_position == NEMO_ICON_LABEL_POSITION_BESIDE
+                          ? icon_size : container->details->fixed_text_height);
 }
 
 /* column-wise layout. At the moment, this only works with label-beside-icon (used by "Compact View"). */
@@ -1169,14 +1173,79 @@ lay_down_icons_vertical_desktop (NemoIconContainer *container, GList *icons)
     nemo_icon_container_freeze_icon_positions (container);
 }
 
+/* Fill compact columns from top to bottom within the available width. */
+static double
+lay_down_compact_group (NemoIconContainer *container, GList *start, GList *end,
+                        guint count, double y)
+{
+    double iw, ih, tw, th, bounds;
+    GtkAllocation allocation;
+    gtk_widget_get_allocation (GTK_WIDGET (container), &allocation);
+    get_max_icon_dimensions (start, end, &iw, &ih, &tw, &th, &bounds);
+    double gap = ICON_TEXT_GAP / EEL_CANVAS (container)->pixels_per_unit;
+    double width = iw + tw + 4 * gap;
+    double height = MAX (bounds, MAX (ih, th)) + gap;
+    guint columns = MAX (1, (int) (nemo_icon_container_get_canvas_width (container, allocation) / width));
+    guint rows = (count + columns - 1) / columns;
+    guint i = 0;
+    for (GList *p = start; p != end; p = p->next, i++) {
+        NemoIcon *icon = p->data;
+        EelDRect rect = nemo_icon_canvas_item_get_icon_rectangle (icon->item);
+        double x = gap * 2 + (i / rows) * width + iw - (rect.x1 - rect.x0);
+        double top = y + (i % rows) * height + (height - (rect.y1 - rect.y0)) / 2;
+        nemo_icon_container_icon_set_position (container, icon, x, top);
+        icon->saved_ltr_x = x;
+    }
+    return y + rows * height + gap;
+}
+
+static void
+lay_down_groups (NemoIconContainer *container, NemoViewGroups *groups, GList *icons)
+{
+    double ppu = EEL_CANVAS (container)->pixels_per_unit;
+    int header = nemo_view_groups_height (GTK_WIDGET (container));
+    double y = 0;
+
+    for (GSequenceIter *it = g_sequence_get_begin_iter (groups->ordered);
+         !g_sequence_iter_is_end (it); it = g_sequence_iter_next (it)) {
+        NemoFileGroup *group = g_sequence_get (it);
+        if (!group->count) continue;
+        group->y = ceil (y * ppu);
+        y = (group->y + header) / ppu;
+        if (group->collapsed) continue;
+
+        GList *start = icons;
+        guint count = 0;
+        while (icons && g_hash_table_lookup (groups->files, ((NemoIcon *) icons->data)->data) == group) {
+            icons = icons->next;
+            count++;
+        }
+        if (count == 0) continue;
+        if (nemo_icon_container_is_layout_vertical (container)) {
+            y = lay_down_compact_group (container, start, icons, count, y);
+        } else {
+            y = lay_down_icons_horizontal (container, start, icons, y);
+        }
+    }
+    container->details->group_layout_height = y;
+    gtk_widget_queue_draw (GTK_WIDGET (container));
+}
+
 static void
 nemo_icon_view_container_lay_down_icons (NemoIconContainer *container, GList *icons, double start_y)
 {
+    NemoIconView *view = get_icon_view (container);
+    container->details->group_layout_height = 0;
+    if (view && NEMO_VIEW (view)->groups && container->details->auto_layout) {
+        lay_down_groups (container, NEMO_VIEW (view)->groups, icons);
+        return;
+    }
+
     switch (container->details->layout_mode)
     {
     case NEMO_ICON_LAYOUT_L_R_T_B:
     case NEMO_ICON_LAYOUT_R_L_T_B:
-        lay_down_icons_horizontal (container, icons, start_y);
+        lay_down_icons_horizontal (container, icons, NULL, start_y);
         break;
 
     case NEMO_ICON_LAYOUT_T_B_L_R:

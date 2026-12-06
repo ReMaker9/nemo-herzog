@@ -42,6 +42,7 @@ typedef void (* NemoIconCallback) (NemoIconData *icon_data,
 typedef struct {
 	/* Object represented by this icon. */
 	NemoIconData *data;
+	GList *link; /* Node in the container’s sorted icon list. */
 
 	/* Canvas item for the icon. */
 	NemoIconCanvasItem *item;

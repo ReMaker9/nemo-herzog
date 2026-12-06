@@ -64,6 +64,8 @@ static void nemo_list_model_sortable_init (GtkTreeSortableIface *iface);
 static void nemo_list_model_multi_drag_source_init (EggTreeMultiDragSourceIface *iface);
 
 struct NemoListModelDetails {
+    NemoViewGroups *groups;
+    GHashTable *headers; /* group -> position of its non-file row */
 	GSequence *files;
 	GHashTable *directory_reverse_map; /* map from directory to GSequenceIter's */
 	GHashTable *top_reverse_map;	   /* map from files in top dir to GSequenceIter's */
@@ -100,6 +102,7 @@ typedef struct {
 typedef struct FileEntry FileEntry;
 
 struct FileEntry {
+    NemoFileGroup *header;
 	NemoFile *file;
 	GHashTable *reverse_map;	/* map from files to GSequenceIter's */
 	NemoDirectory *subdirectory;
@@ -469,7 +472,7 @@ nemo_list_model_get_value (GtkTreeModel *tree_model, GtkTreeIter *iter, int colu
                     str = nemo_file_get_string_attribute_with_default_q (file, attribute);
                 }
 				g_value_take_string (value, str);
-			} else if (attribute == attribute_name_q) {
+			} else if (attribute == attribute_name_q && file_entry->parent != NULL) {
 				if (file_entry->parent->loaded) {
 					g_value_set_string (value, _("(Empty)"));
 				} else {
@@ -552,7 +555,7 @@ nemo_list_model_iter_n_children (GtkTreeModel *tree_model, GtkTreeIter *iter)
 		files = file_entry->files;
 	}
 
-	return g_sequence_get_length (files);
+	return files ? g_sequence_get_length (files) : 0;
 }
 
 static gboolean
@@ -572,6 +575,7 @@ nemo_list_model_iter_nth_child (GtkTreeModel *tree_model, GtkTreeIter *iter, Gtk
 		files = model->details->files;
 	}
 
+    if (!files) return FALSE;
 	child = g_sequence_get_iter_at_pos (files, n);
 
 	if (g_sequence_iter_is_end (child)) {
@@ -734,6 +738,17 @@ nemo_list_model_file_entry_compare_func (gconstpointer a,
 
 	file_entry1 = (FileEntry *)a;
 	file_entry2 = (FileEntry *)b;
+
+    NemoViewGroups *groups = model->details->groups;
+    if (groups && !file_entry1->parent && !file_entry2->parent) {
+        NemoFileGroup *left = file_entry1->header ? file_entry1->header : g_hash_table_lookup (groups->files, file_entry1->file);
+        NemoFileGroup *right = file_entry2->header ? file_entry2->header : g_hash_table_lookup (groups->files, file_entry2->file);
+        int order = nemo_view_groups_compare (left, right, groups);
+        if (order) return order;
+        if (file_entry1->header || file_entry2->header) {
+            return (file_entry2->header != NULL) - (file_entry1->header != NULL);
+        }
+    }
 
 	if (file_entry1->file != NULL && file_entry2->file != NULL) {
 		gboolean filtering = model->details->filter_active;
@@ -1274,7 +1289,7 @@ nemo_list_model_is_empty (NemoListModel *model)
 guint
 nemo_list_model_get_length (NemoListModel *model)
 {
-	return g_sequence_get_length (model->details->files);
+    return g_hash_table_size (model->details->top_reverse_map);
 }
 
 static void
@@ -1399,6 +1414,85 @@ nemo_list_model_clear (NemoListModel *model)
 	g_return_if_fail (model != NULL);
 
 	nemo_list_model_clear_directory (model, model->details->files);
+    g_clear_pointer (&model->details->headers, g_hash_table_destroy);
+    model->details->groups = NULL;
+}
+
+GList *
+nemo_list_model_group_files (NemoListModel *model)
+{
+    return g_hash_table_get_keys (model->details->top_reverse_map);
+}
+
+NemoFileGroup *
+nemo_list_model_group_at (NemoListModel *model, GtkTreePath *path)
+{
+    GtkTreeIter iter;
+    if (!model->details->groups || !gtk_tree_model_get_iter (GTK_TREE_MODEL (model), &iter, path)) {
+        return NULL;
+    }
+    FileEntry *entry = g_sequence_get (iter.user_data);
+    return entry->header;
+}
+
+GtkTreePath *
+nemo_list_model_group_path (NemoListModel *model, NemoFileGroup *group)
+{
+    GSequenceIter *pos = g_hash_table_lookup (model->details->headers, group);
+    return pos ? gtk_tree_path_new_from_indices (g_sequence_iter_get_position (pos), -1) : NULL;
+}
+
+static void
+update_header (NemoListModel *model, NemoFileGroup *group)
+{
+    NemoListModelDetails *details = model->details;
+    GSequenceIter *pos = g_hash_table_lookup (details->headers, group);
+    GtkTreeIter iter;
+
+    if (pos && !group->count) {
+        nemo_list_model_ptr_to_iter (model, pos, &iter);
+        g_hash_table_remove (details->headers, group);
+        nemo_list_model_remove (model, &iter);
+    } else if (!pos && group->count) {
+        FileEntry *entry = g_new0 (FileEntry, 1);
+        entry->header = group;
+        entry->ptr = details->temp_unsorted ? g_sequence_append (details->files, entry) :
+            g_sequence_insert_sorted (details->files, entry, nemo_list_model_file_entry_compare_func, model);
+        g_hash_table_insert (details->headers, group, entry->ptr);
+        nemo_list_model_ptr_to_iter (model, entry->ptr, &iter);
+        GtkTreePath *path = gtk_tree_model_get_path (GTK_TREE_MODEL (model), &iter);
+        gtk_tree_model_row_inserted (GTK_TREE_MODEL (model), path, &iter);
+        gtk_tree_path_free (path);
+    }
+}
+
+void
+nemo_list_model_set_groups (NemoListModel *model, NemoViewGroups *groups, gboolean resort)
+{
+    NemoListModelDetails *details = model->details;
+    GHashTableIter it;
+    gpointer key, value;
+
+    if (details->groups != groups) {
+        if (details->headers) {
+            g_hash_table_iter_init (&it, details->headers);
+            while (g_hash_table_iter_next (&it, NULL, &value)) {
+                GtkTreeIter iter;
+                nemo_list_model_ptr_to_iter (model, value, &iter);
+                nemo_list_model_remove (model, &iter);
+            }
+            g_clear_pointer (&details->headers, g_hash_table_destroy);
+        }
+        details->groups = groups;
+        if (groups) details->headers = g_hash_table_new (g_direct_hash, g_direct_equal);
+    }
+    if (resort) nemo_list_model_sort (model);
+    if (groups) {
+        g_hash_table_iter_init (&it, groups->dirty);
+        while (g_hash_table_iter_next (&it, &key, NULL)) {
+            update_header (model, key);
+        }
+    }
 }
 
 NemoFile *
@@ -1697,6 +1791,7 @@ nemo_list_model_dispose (GObject *object)
 
 	model = NEMO_LIST_MODEL (object);
 
+    g_clear_pointer (&model->details->headers, g_hash_table_destroy);
 	if (model->details->columns) {
 		for (i = 0; i < model->details->columns->len; i++) {
 			g_object_unref (model->details->columns->pdata[i]);

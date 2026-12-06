@@ -314,6 +314,7 @@ list_selection_changed_callback (GtkTreeSelection *selection, gpointer user_data
 
 	view = NEMO_VIEW (user_data);
 
+    if (view->groups && view->groups->hiding) return;
 	nemo_view_notify_selection_changed (view);
 }
 
@@ -1160,6 +1161,21 @@ button_press_callback (GtkWidget *widget, GdkEventButton *event, gpointer callba
 		 event->x, event->y);
 
 	view->details->ignore_button_release = FALSE;
+
+    if (NEMO_VIEW (view)->groups) {
+        NEMO_VIEW (view)->groups->focus = NULL;
+        if (gtk_tree_view_get_path_at_pos (tree_view, event->x, event->y, &path, NULL, NULL, NULL)) {
+            NemoFileGroup *group = nemo_list_model_group_at (view->details->model, path);
+            gtk_tree_path_free (path);
+            if (group) {
+                view->details->ignore_button_release = TRUE;
+                gtk_widget_grab_focus (widget);
+                if (event->button == 1) nemo_view_groups_toggle (NEMO_VIEW (view), group);
+                if (event->button == 3) nemo_view_pop_up_background_context_menu (NEMO_VIEW (view), event);
+                return GDK_EVENT_STOP;
+            }
+        }
+    }
 
 	call_parent = TRUE;
 	if (gtk_tree_view_get_path_at_pos (tree_view, event->x, event->y,
@@ -2581,6 +2597,70 @@ update_date_fonts (NemoListView *view)
     g_free (date_name);
 }
 
+static gboolean
+select_file_row (GtkTreeSelection *selection, GtkTreeModel *model, GtkTreePath *path,
+                 gboolean selected, gpointer data)
+{
+    return nemo_list_model_group_at (NEMO_LIST_MODEL (model), path) == NULL;
+}
+
+static gboolean
+draw_list_groups (GtkWidget *widget, cairo_t *cr, NemoListView *view)
+{
+    if (!NEMO_VIEW (view)->groups) return FALSE;
+    GtkTreeView *tree = GTK_TREE_VIEW (widget);
+    GdkWindow *bin = gtk_tree_view_get_bin_window (tree);
+    if (!gtk_cairo_should_draw_window (cr, bin)) return FALSE;
+
+    cairo_save (cr);
+    gtk_cairo_transform_to_window (cr, widget, bin);
+    int height = gtk_widget_get_allocated_height (widget);
+    int width = gtk_widget_get_allocated_width (widget);
+    GtkTreePath *path;
+    for (int y = 0; y < height && gtk_tree_view_get_path_at_pos (tree, 1, y, &path, NULL, NULL, NULL);) {
+        GdkRectangle area;
+        gtk_tree_view_get_background_area (tree, path, NULL, &area);
+        NemoFileGroup *group = nemo_list_model_group_at (view->details->model, path);
+        if (group) {
+            nemo_view_groups_draw (NEMO_VIEW (view), widget, cr, group, 0, area.y, width, area.height);
+        }
+        gtk_tree_path_free (path);
+        y = MAX (y + 1, area.y + area.height);
+    }
+    cairo_restore (cr);
+    return FALSE;
+}
+
+static GList *
+list_group_files (NemoView *view)
+{
+    return nemo_list_model_group_files (NEMO_LIST_VIEW (view)->details->model);
+}
+
+static void
+list_groups_changed (NemoView *view, gboolean resort)
+{
+    NemoListViewDetails *details = NEMO_LIST_VIEW (view)->details;
+    GtkTreeSelection *selection = gtk_tree_view_get_selection (details->tree_view);
+    GtkTreeSelectionFunc filter = view->groups ? select_file_row : NULL;
+    if (gtk_tree_selection_get_select_function (selection) != filter) {
+        gtk_tree_selection_set_select_function (selection, filter, NULL, NULL);
+    }
+    nemo_list_model_set_groups (details->model, view->groups, resort);
+    gtk_widget_queue_draw (GTK_WIDGET (details->tree_view));
+}
+
+static void
+reveal_list_group (NemoView *view)
+{
+    NemoListViewDetails *details = NEMO_LIST_VIEW (view)->details;
+    GtkTreePath *path = nemo_list_model_group_path (details->model, view->groups->focus);
+    if (path) {
+        gtk_tree_view_scroll_to_cell (details->tree_view, path, NULL, FALSE, 0, 0);
+        gtk_tree_path_free (path);
+    }
+}
+
 static void
 create_and_set_up_tree_view (NemoListView *view)
 {
@@ -2664,6 +2744,8 @@ create_and_set_up_tree_view (NemoListView *view)
 				 G_CALLBACK (button_release_callback), view, 0);
     /* Connected before key_press_callback so an input method preedit gets
      * Return and the arrow keys first. */
+    g_signal_connect_object (view->details->tree_view, "draw", G_CALLBACK (draw_list_groups), view, G_CONNECT_AFTER);
+    g_signal_connect_object (view->details->tree_view, "key-press-event", G_CALLBACK (nemo_view_groups_key), view, 0);
     nemo_view_set_filter_key_widget (NEMO_VIEW (view), GTK_WIDGET (view->details->tree_view));
 	g_signal_connect_object (view->details->tree_view, "key_press_event",
 				 G_CALLBACK (key_press_callback), view, 0);
@@ -3180,6 +3262,7 @@ nemo_list_view_begin_loading (NemoView *view)
     set_ok_to_load_deferred_attrs (list_view, FALSE);
 
     nemo_list_model_set_view_directory (list_view->details->model, nemo_view_get_model (view));
+    list_groups_changed (view, FALSE);
 
     AtkObject *atk = gtk_widget_get_accessible (GTK_WIDGET (NEMO_LIST_VIEW (view)->details->tree_view));
 
@@ -3615,7 +3698,8 @@ nemo_list_view_remove_file (NemoView *view, NemoFile *file, NemoDirectory *direc
 		selection = gtk_tree_view_get_selection (list_view->details->tree_view);
 		file_path = gtk_tree_model_get_path (tree_model, &iter);
 
-		if (gtk_tree_selection_path_is_selected (selection, file_path)) {
+		if ((!view->groups || !view->groups->hiding) &&
+            gtk_tree_selection_path_is_selected (selection, file_path)) {
 			/* get reference for next element in the list view. If the element to be deleted is the
 			 * last one, get reference to previous element. If there is only one element in view
 			 * no need to select anything.
@@ -4320,10 +4404,10 @@ nemo_list_view_get_first_visible_file (NemoView *view)
 
 		gtk_tree_path_free (path);
 
-		gtk_tree_model_get (GTK_TREE_MODEL (list_view->details->model),
-				    &iter,
-				    NEMO_LIST_MODEL_FILE_COLUMN, &file,
-				    -1);
+        GtkTreeModel *model = GTK_TREE_MODEL (list_view->details->model);
+        do {
+            gtk_tree_model_get (model, &iter, NEMO_LIST_MODEL_FILE_COLUMN, &file, -1);
+        } while (!file && view->groups && gtk_tree_model_iter_next (model, &iter));
 		if (file) {
 			char *uri;
 
@@ -4445,6 +4529,9 @@ nemo_list_view_class_init (NemoListViewClass *class)
 	G_OBJECT_CLASS (class)->dispose = nemo_list_view_dispose;
 	G_OBJECT_CLASS (class)->finalize = nemo_list_view_finalize;
 
+    nemo_view_class->groups_changed = list_groups_changed;
+    nemo_view_class->group_files = list_group_files;
+    nemo_view_class->reveal_group = reveal_list_group;
 	nemo_view_class->add_file = nemo_list_view_add_file;
 	nemo_view_class->begin_loading = nemo_list_view_begin_loading;
 	nemo_view_class->end_loading = nemo_list_view_end_loading;
@@ -4693,6 +4780,16 @@ nemo_list_view_select_first (NemoView *view, NemoTypeahead *search)
         gint match = nemo_typeahead_get_position (search);
         if (match < 0 || !gtk_tree_model_iter_nth_child (model, &iter, NULL, match)) {
             return;
+        }
+    } else if (view->groups) {
+        while (TRUE) {
+            NemoFile *file;
+            gtk_tree_model_get (model, &iter, NEMO_LIST_MODEL_FILE_COLUMN, &file, -1);
+            if (file) {
+                nemo_file_unref (file);
+                break;
+            }
+            if (!gtk_tree_model_iter_next (model, &iter)) return;
         }
     }
 

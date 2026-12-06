@@ -30,6 +30,7 @@
 #include <config.h>
 
 #include "nemo-view.h"
+#include "nemo-view-groups.h"
 
 #include "nemo-actions.h"
 #include "nemo-desktop-icon-view.h"
@@ -584,6 +585,7 @@ nemo_view_get_item_count (NemoView *view)
 {
 	g_return_val_if_fail (NEMO_IS_VIEW (view), 0);
 
+    if (view->groups) return g_hash_table_size (view->groups->files);
 	return 	NEMO_VIEW_CLASS (G_OBJECT_GET_CLASS (view))->get_item_count (view);
 }
 
@@ -676,6 +678,7 @@ nemo_view_is_empty (NemoView *view)
 {
 	g_return_val_if_fail (NEMO_IS_VIEW (view), FALSE);
 
+    if (view->groups) return g_hash_table_size (view->groups->files) == 0;
 	return 	NEMO_VIEW_CLASS (G_OBJECT_GET_CLASS (view))->is_empty (view);
 }
 
@@ -2918,6 +2921,7 @@ disconnect_action_activate (NemoAction *action, NemoView *view)
 static void
 real_unmerge_menus (NemoView *view)
 {
+    view->group_actions = NULL;
 	GtkUIManager *ui_manager;
 
 	if (view->details->window == NULL) {
@@ -2973,6 +2977,7 @@ nemo_view_destroy (GtkWidget *object)
 
 	view = NEMO_VIEW (object);
 
+    if (view->groups) g_clear_handle_id (&view->groups->day_timer, g_source_remove);
     g_clear_handle_id (&view->details->scroll_view_timeout, g_source_remove);
 	disconnect_model_handlers (view);
 
@@ -3083,6 +3088,7 @@ nemo_view_finalize (GObject *object)
 		gdk_event_free ((GdkEvent *) view->details->location_popup_event);
 	}
 
+    nemo_view_groups_clear (view);
     g_clear_pointer (&view->details->load_timer, g_timer_destroy);
 
     g_clear_pointer (&view->details->detail_string, g_free);
@@ -3800,6 +3806,28 @@ process_new_files (NemoView *view)
 }
 
 static void
+emit_file_event (NemoView *view, NemoFile *file, NemoDirectory *directory, NemoGroupEvent event)
+{
+    static const int events[] = { ADD_FILE, FILE_CHANGED, REMOVE_FILE };
+
+    gboolean hiding = FALSE;
+    if (view->groups && directory == view->details->model) {
+        NemoGroupEvent original = event;
+        event = nemo_view_groups_track (view, file, event);
+        hiding = event == NEMO_GROUP_REMOVE && original != NEMO_GROUP_REMOVE;
+    }
+    if (event != NEMO_GROUP_SKIP) {
+        /* Moving into a collapsed group must not select a neighbour. */
+        if (hiding) view->groups->hiding = TRUE;
+        g_signal_emit (view, signals[events[event]], 0, file, directory);
+        if (hiding && view->groups) {
+            view->groups->hiding = FALSE;
+            nemo_view_notify_selection_changed (view);
+        }
+    }
+}
+
+static void
 process_old_files (NemoView *view)
 {
 	GList *files_added, *files_changed, *node;
@@ -3817,20 +3845,19 @@ process_old_files (NemoView *view)
 
 		for (node = files_added; node != NULL; node = node->next) {
 			pending = node->data;
-			g_signal_emit (view,
-				       signals[ADD_FILE], 0, pending->file, pending->directory);
+            emit_file_event (view, pending->file, pending->directory, NEMO_GROUP_ADD);
 		}
 
 		for (node = files_changed; node != NULL; node = node->next) {
 			pending = node->data;
 			g_hash_table_remove (view->details->filter_score_cache,
 			                     pending->file);
-			g_signal_emit (view,
-				       signals[still_should_show_file (view, pending->file, pending->directory)
-					       ? FILE_CHANGED : REMOVE_FILE], 0,
-				       pending->file, pending->directory);
+            emit_file_event (view, pending->file, pending->directory,
+                             still_should_show_file (view, pending->file, pending->directory)
+                             ? NEMO_GROUP_CHANGE : NEMO_GROUP_REMOVE);
 		}
 
+        nemo_view_groups_flush (view);
 		g_signal_emit (view, signals[END_FILE_CHANGES], 0);
 
 		if (files_changed != NULL) {
@@ -8779,6 +8806,7 @@ real_merge_menus (NemoView *view)
 	action_group = gtk_action_group_new ("DirViewActions");
 	gtk_action_group_set_translation_domain (action_group, GETTEXT_PACKAGE);
 	view->details->dir_action_group = action_group;
+    nemo_view_groups_add_menu (view, action_group);
 
 	gtk_action_group_add_actions (action_group,
 				      directory_view_entries, G_N_ELEMENTS (directory_view_entries),
@@ -10631,6 +10659,7 @@ load_directory (NemoView *view,
     }
 
 	g_signal_emit (view, signals[CLEAR], 0);
+    nemo_view_groups_clear (view);
 
 	view->details->loading = TRUE;
 	view->details->loading_pending_held = 0;
@@ -10703,6 +10732,7 @@ finish_loading (NemoView *view)
 {
 	NemoFileAttributes attributes;
 
+    nemo_view_groups_load (view);
 	nemo_window_report_load_underway (view->details->window,
 					      NEMO_VIEW (view));
 
@@ -11493,13 +11523,11 @@ nemo_view_apply_filter (NemoView *view)
     for (l = all_files; l != NULL; l = l->next) {
         NemoFile *file = l->data;
 
-        if (nemo_view_should_show_file (view, file)) {
-            g_signal_emit (view, signals[ADD_FILE], 0, file, directory);
-        } else {
-            g_signal_emit (view, signals[REMOVE_FILE], 0, file, directory);
-        }
+        emit_file_event (view, file, directory, nemo_view_should_show_file (view, file)
+                         ? NEMO_GROUP_ADD : NEMO_GROUP_REMOVE);
     }
 
+    nemo_view_groups_flush (view);
     g_signal_emit (view, signals[END_FILE_CHANGES], 0);
 
     nemo_file_list_free (all_files);

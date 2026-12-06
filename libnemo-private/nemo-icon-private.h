@@ -313,6 +313,7 @@ struct NemoIconContainerDetails {
     GList *current_selection;
     gint current_selection_count;
     gint fixed_text_height;
+    double group_layout_height; /* Include trailing collapsed headers in the scroll region. */
 };
 
 typedef struct {
@@ -387,6 +388,7 @@ void          nemo_icon_container_get_all_icon_bounds (NemoIconContainer *contai
                                                        double *x2, double *y2,
                                                        NemoIconCanvasItemBoundsUsage usage);
 void          nemo_icon_container_store_layout_timestamps_now (NemoIconContainer *container);
+void          nemo_icon_container_queue_layout (NemoIconContainer *container);
 void          nemo_icon_container_redo_layout (NemoIconContainer *container);
 
 NemoIconInfo *nemo_icon_container_get_icon_images (NemoIconContainer *container,

@@ -112,3 +112,232 @@ msgstr "Beim nächsten Öffnen dieses Dateityps wieder nachfragen"
 #: src/nemo-file-management-properties.c
 msgid "No applications saved yet. Choose “Always open files of this type this way” when opening a file."
 msgstr "Noch keine Programme gespeichert. Wähle beim Öffnen einer Datei „Dateien dieses Typs immer so öffnen“."
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Today"
+msgstr "Heute"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Yesterday"
+msgstr "Gestern"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Earlier this week"
+msgstr "Früher in dieser Woche"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Last week"
+msgstr "Letzte Woche"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Earlier this month"
+msgstr "Früher in diesem Monat"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Last month"
+msgstr "Letzter Monat"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Earlier this year"
+msgstr "Früher in diesem Jahr"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Last year"
+msgstr "Letztes Jahr"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Older"
+msgstr "Älter"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Unknown"
+msgstr "Unbekannt"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Folders"
+msgstr "Ordner"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Empty"
+msgstr "Leer"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Very small"
+msgstr "Sehr klein"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Small"
+msgstr "Klein"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Medium"
+msgstr "Mittel"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Large"
+msgstr "Groß"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Very large"
+msgstr "Sehr groß"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Huge"
+msgstr "Riesig"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Images"
+msgstr "Bilder"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Documents"
+msgstr "Dokumente"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Spreadsheets"
+msgstr "Tabellen"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Presentations"
+msgstr "Präsentationen"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "PDF documents"
+msgstr "PDF-Dokumente"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Videos"
+msgstr "Videos"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Music and audio"
+msgstr "Musik und Audio"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Archives"
+msgstr "Archive"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Applications"
+msgstr "Programme"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Source code and scripts"
+msgstr "Quellcode und Skripte"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Fonts"
+msgstr "Schriftarten"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Other files"
+msgstr "Sonstige Dateien"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "No extension"
+msgstr "Ohne Dateiendung"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Numbers"
+msgstr "Zahlen"
+
+#: src/nemo-grouping.c
+msgctxt "file group"
+msgid "Special characters"
+msgstr "Sonderzeichen"
+
+#: src/nemo-view-groups.c
+msgid "Group by"
+msgstr "Gruppieren nach"
+
+#: src/nemo-view-groups.c
+msgid "None"
+msgstr "Keine"
+
+#: src/nemo-view-groups.c
+msgid "Modification date"
+msgstr "Änderungsdatum"
+
+#: src/nemo-view-groups.c
+msgid "Creation date"
+msgstr "Erstellungsdatum"
+
+#: src/nemo-view-groups.c
+msgid "File type"
+msgstr "Dateityp"
+
+#: src/nemo-view-groups.c
+msgid "File size"
+msgstr "Dateigröße"
+
+#: src/nemo-view-groups.c
+msgid "First letter"
+msgstr "Anfangsbuchstabe"
+
+#: src/nemo-view-groups.c
+msgid "File extension"
+msgstr "Dateiendung"
+
+#: src/nemo-view-groups.c
+msgid "Reverse group order"
+msgstr "Gruppenreihenfolge umkehren"
+
+#: src/nemo-view-groups.c
+msgid "Expand all groups"
+msgstr "Alle Gruppen aufklappen"
+
+#: src/nemo-view-groups.c
+msgid "Collapse all groups"
+msgstr "Alle Gruppen zuklappen"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Grouping"
+msgstr "Gruppierung"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Default grouping for new folders"
+msgstr "Standardgruppierung für neue Ordner"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Remember grouping per folder"
+msgstr "Gruppierung pro Ordner merken"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Show item counts"
+msgstr "Anzahl der Objekte anzeigen"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Remember expanded and collapsed groups"
+msgstr "Auf- und zugeklappte Gruppen merken"
