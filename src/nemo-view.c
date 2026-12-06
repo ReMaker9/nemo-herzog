@@ -321,6 +321,11 @@ struct NemoViewDetails
 
     char *detail_string;
 
+    gdouble scroll_zoom_delta;
+    guint scroll_view_timeout;
+    int scroll_view_position;
+    NemoZoomLevel pending_scroll_zoom;
+
     char *typeahead_text;
     gint64 typeahead_time;
 
@@ -2764,6 +2769,7 @@ nemo_view_init (NemoView *view)
 						     NemoViewDetails);
 
     view->details->load_timer = g_timer_new ();
+    view->details->pending_scroll_zoom = NEMO_ZOOM_LEVEL_NULL;
 
 	/* Default to true; desktop-icon-view sets to false */
 	view->details->show_foreign_files = TRUE;
@@ -2959,6 +2965,7 @@ nemo_view_destroy (GtkWidget *object)
 
 	view = NEMO_VIEW (object);
 
+    g_clear_handle_id (&view->details->scroll_view_timeout, g_source_remove);
 	disconnect_model_handlers (view);
 
     if (view->details->bookmarks_changed_id != 0) {
@@ -10602,6 +10609,9 @@ load_directory (NemoView *view,
 
     g_clear_pointer (&view->details->typeahead_text, g_free);
 
+    g_clear_handle_id (&view->details->scroll_view_timeout, g_source_remove);
+    view->details->scroll_zoom_delta = 0;
+
     /* Clear any active filter when navigating to a new directory */
     view->details->filter_navigation_blocked = FALSE;
 
@@ -10692,6 +10702,13 @@ finish_loading (NemoView *view)
 	 * Subclasses use this to know that the new metadata is now available.
 	 */
 	g_signal_emit (view, signals[BEGIN_LOADING], 0);
+
+    /* A view switch can finish asynchronously. Apply the wheel's target
+     * after the new view has restored its saved zoom from metadata. */
+    if (view->details->pending_scroll_zoom != NEMO_ZOOM_LEVEL_NULL) {
+        nemo_view_zoom_to_level (view, view->details->pending_scroll_zoom);
+        view->details->pending_scroll_zoom = NEMO_ZOOM_LEVEL_NULL;
+    }
 
 	/* Assume we have now all information to show window */
 	nemo_window_view_visible  (view->details->window, NEMO_VIEW (view));
@@ -11703,60 +11720,114 @@ nemo_view_set_property (GObject         *object,
 }
 
 
-gboolean
-nemo_view_handle_scroll_event (NemoView *directory_view,
-				   GdkEventScroll *event)
+static const char * const scroll_views[] = {
+    NEMO_LIST_VIEW_IID, NEMO_COMPACT_VIEW_IID, NEMO_ICON_VIEW_IID
+};
+
+static gboolean
+switch_scroll_view (gpointer data)
 {
-	static gdouble total_delta_y = 0;
-	gdouble delta_x, delta_y;
+    NemoView *view = data;
+    NemoWindowSlot *slot = view->details->slot;
+    int position = view->details->scroll_view_position;
+    const char *id = scroll_views[position / NEMO_ZOOM_LEVEL_N_ENTRIES];
+    NemoZoomLevel level = position % NEMO_ZOOM_LEVEL_N_ENTRIES;
 
-	if (event->state & GDK_CONTROL_MASK) {
-		switch (event->direction) {
-		case GDK_SCROLL_UP:
-			/* Zoom In */
-			nemo_view_bump_zoom_level (directory_view, 1);
-			return TRUE;
+    view->details->scroll_view_timeout = 0;
+    if (slot == NULL || slot->content_view != view || slot->new_content_view != NULL ||
+        slot->location == NULL || slot->pending_location != NULL || nemo_view_get_is_renaming (view) ||
+        !g_settings_get_boolean (nemo_preferences, NEMO_PREFERENCES_SCROLL_THROUGH_VIEWS)) {
+        return G_SOURCE_REMOVE;
+    }
 
-		case GDK_SCROLL_DOWN:
-			/* Zoom Out */
-			nemo_view_bump_zoom_level (directory_view, -1);
-			return TRUE;
-
-		case GDK_SCROLL_SMOOTH:
-			gdk_event_get_scroll_deltas ((const GdkEvent *) event,
-						     &delta_x, &delta_y);
-
-			/* try to emulate a normal scrolling event by summing deltas */
-			total_delta_y += delta_y;
-
-			if (total_delta_y >= 1) {
-				total_delta_y = 0;
-				/* emulate scroll down */
-				nemo_view_bump_zoom_level (directory_view, -1);
-				return TRUE;
-			} else if (total_delta_y <= - 1) {
-				total_delta_y = 0;
-				/* emulate scroll up */
-				nemo_view_bump_zoom_level (directory_view, 1);
-				return TRUE;
-			} else {
-				/* eat event */
-				return TRUE;
-			}
-
-		case GDK_SCROLL_LEFT:
-		case GDK_SCROLL_RIGHT:
-			break;
-
-		default:
-			g_assert_not_reached ();
-		}
-	}
-
-	return FALSE;
+    /* Switching may destroy the old view before the call returns. */
+    nemo_window_slot_set_content_view (slot, id);
+    if (slot->new_content_view != NULL) {
+        slot->new_content_view->details->pending_scroll_zoom = level;
+    } else if (slot->content_view != NULL) {
+        nemo_view_zoom_to_level (slot->content_view, level);
+    }
+    return G_SOURCE_REMOVE;
 }
 
-/* handle Shift+Scroll, which will cause a zoom-in/out */
+static void
+zoom_with_scroll (NemoView *view, int step)
+{
+    NemoViewDetails *details = view->details;
+    const int levels = NEMO_ZOOM_LEVEL_N_ENTRIES;
+    const int count = G_N_ELEMENTS (scroll_views);
+    const char *id = nemo_view_get_view_id (view);
+
+    if (!nemo_view_supports_zooming (view)) {
+        return;
+    }
+
+    if (!g_settings_get_boolean (nemo_preferences, NEMO_PREFERENCES_SCROLL_THROUGH_VIEWS)) {
+        nemo_view_bump_zoom_level (view, step);
+        return;
+    }
+
+    for (int i = 0; i < count; i++) {
+        if (g_strcmp0 (id, scroll_views[i]) != 0) {
+            continue;
+        }
+
+        int position = details->scroll_view_timeout != 0
+                     ? details->scroll_view_position : i * levels + nemo_view_get_zoom_level (view);
+        g_clear_handle_id (&details->scroll_view_timeout, g_source_remove);
+        position = CLAMP (position + step, 0, count * levels - 1);
+
+        if (position / levels == i) {
+            nemo_view_zoom_to_level (view, position % levels);
+        } else {
+            /* Keep the event window alive until a burst of wheel events
+             * settles. Replacing it mid-burst loses queued scroll events. */
+            details->scroll_view_position = position;
+            details->scroll_view_timeout = g_timeout_add (70, switch_scroll_view, view);
+        }
+        return;
+    }
+
+    nemo_view_bump_zoom_level (view, step);
+}
+
+gboolean
+nemo_view_handle_scroll_event (NemoView *view, GdkEventScroll *event)
+{
+    if (!(event->state & GDK_CONTROL_MASK)) {
+        view->details->scroll_zoom_delta = 0;
+        return FALSE;
+    }
+
+    int step;
+    switch (event->direction) {
+        case GDK_SCROLL_UP:
+            step = 1;
+            break;
+        case GDK_SCROLL_DOWN:
+            step = -1;
+            break;
+        case GDK_SCROLL_SMOOTH:
+            /* Accumulate fractional touchpad movements within this view. */
+            if (gdk_event_is_scroll_stop_event ((GdkEvent *) event)) {
+                view->details->scroll_zoom_delta = 0;
+                return TRUE;
+            }
+            view->details->scroll_zoom_delta += event->delta_y;
+            if (fabs (view->details->scroll_zoom_delta) < 1.0) {
+                return TRUE;
+            }
+            step = view->details->scroll_zoom_delta < 0 ? 1 : -1;
+            break;
+        default:
+            return FALSE;
+    }
+
+    view->details->scroll_zoom_delta = 0;
+    zoom_with_scroll (view, step);
+    return TRUE;
+}
+
 static gboolean
 nemo_view_scroll_event (GtkWidget *widget,
 			    GdkEventScroll *event)

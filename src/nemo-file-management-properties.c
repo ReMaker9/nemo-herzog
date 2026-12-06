@@ -1021,6 +1021,7 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
                NEMO_FILE_MANAGEMENT_PROPERTIES_DATE_FONT_CHOICE_WIDGET,
                NEMO_PREFERENCES_DATE_FONT_CHOICE,
                (const char **) date_font_choice_values);
+    bind_builder_bool (builder, nemo_preferences, "scroll_through_views", NEMO_PREFERENCES_SCROLL_THROUGH_VIEWS);
     bind_builder_bool (builder, nemo_preferences, "type_to_select", NEMO_PREFERENCES_TYPE_TO_SELECT);
     g_settings_bind (nemo_preferences, NEMO_PREFERENCES_TYPE_TO_SELECT_TIMEOUT,
                      W ("type_to_select_timeout"), "value", G_SETTINGS_BIND_DEFAULT);

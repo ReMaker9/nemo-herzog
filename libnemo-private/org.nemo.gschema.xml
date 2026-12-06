@@ -313,6 +313,11 @@
       <summary>Nemo uses the users home folder as the desktop</summary>
       <description>If set to true, then Nemo will use the user's home folder as the desktop.  If it is false, then it will use ~/Desktop as the desktop.</description>
     </key>
+    <key name="scroll-through-views" type="b">
+      <default>true</default>
+      <summary>Switch folder views when zooming with Ctrl and the mouse wheel</summary>
+      <description>Continue from list to compact to icon view at the zoom limits. When disabled, zoom only within the current view.</description>
+    </key>
     <key name="default-folder-viewer" enum="org.nemo.FolderView">
       <aliases>
         <alias value='icon_view' target='icon-view'/>

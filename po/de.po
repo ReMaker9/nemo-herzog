@@ -43,3 +43,11 @@ msgstr "Gib den Namensanfang erneut ein, um zuerst die passenden Ordner und dann
 #: gresources/nemo-file-management-properties.glade
 msgid "Maximum pause between keys (ms)"
 msgstr "Maximale Pause zwischen Tastendrücken (ms)"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Switch views when zooming with Ctrl + mouse wheel"
+msgstr "Mit Strg + Mausrad beim Zoomen die Ansicht wechseln"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Scroll up through all zoom levels of the list, compact and icon views. Scroll down to go back."
+msgstr "Nach oben durch alle Größen der Listen-, Kompakt- und Symbolansicht scrollen. Nach unten geht es in umgekehrter Reihenfolge zurück."

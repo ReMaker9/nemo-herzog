@@ -40,6 +40,11 @@ keys work in a slightly different way. To allow all icons to be
 reached the closest icon in the quadrant of the direction selected
 will be used as the "next" icon when navigating. 
 
+Ctrl + mouse wheel steps through every zoom level in list, compact and
+icon views, in that order when scrolling up and in reverse when scrolling
+down. Disable view switching under Preferences > Views to keep the current
+view at its zoom limits. Scrolling without Ctrl moves through the folder.
+
 Other keyboard shortcuts:
 
 Return, Keypad Return - Activate the selected objects
