@@ -37,6 +37,7 @@
 #include "nemo-list-view.h"
 #include "nemo-mime-actions.h"
 #include "nemo-previewer.h"
+#include "nemo-scroll-views.h"
 #include "nemo-properties-window.h"
 #include "nemo-bookmark-list.h"
 #include "nemo-directory-private.h"
@@ -11720,8 +11721,10 @@ nemo_view_set_property (GObject         *object,
 }
 
 
-static const char * const scroll_views[] = {
-    NEMO_LIST_VIEW_IID, NEMO_COMPACT_VIEW_IID, NEMO_ICON_VIEW_IID
+static const char * const scroll_views[SCROLL_VIEW_COUNT] = {
+    [SCROLL_VIEW_LIST] = NEMO_LIST_VIEW_IID,
+    [SCROLL_VIEW_COMPACT] = NEMO_COMPACT_VIEW_IID,
+    [SCROLL_VIEW_ICON] = NEMO_ICON_VIEW_IID
 };
 
 static gboolean
@@ -11772,10 +11775,14 @@ zoom_with_scroll (NemoView *view, int step)
             continue;
         }
 
-        int position = details->scroll_view_timeout != 0
+        int current = details->scroll_view_timeout != 0
                      ? details->scroll_view_position : i * levels + nemo_view_get_zoom_level (view);
+        guint32 enabled = g_settings_get_uint (nemo_preferences, NEMO_PREFERENCES_SCROLL_VIEW_LEVELS);
+        int position = nemo_scroll_next_position (current, step, enabled);
+        if (position == current) {
+            return;
+        }
         g_clear_handle_id (&details->scroll_view_timeout, g_source_remove);
-        position = CLAMP (position + step, 0, count * levels - 1);
 
         if (position / levels == i) {
             nemo_view_zoom_to_level (view, position % levels);

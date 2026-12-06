@@ -618,9 +618,18 @@ along with .  If not, see <http://www.gnu.org/licenses/>.
                                         <child>
                                           <object class="GtkCheckButton" id="scroll_through_views">
                                             <property name="label" translatable="yes">Switch views when zooming with Ctrl + mouse wheel</property>
-                                            <property name="tooltip-text" translatable="yes">Scroll up through all zoom levels of the list, compact and icon views. Scroll down to go back.</property>
+                                            <property name="tooltip-text" translatable="yes">Scroll up through the selected zoom levels of the list, compact and icon views. Scroll down to go back.</property>
                                             <property name="visible">True</property>
                                             <property name="can-focus">True</property>
+                                          </object>
+                                        </child>
+                                        <child>
+                                          <object class="GtkButton" id="choose_scroll_levels">
+                                            <property name="visible">True</property>
+                                            <property name="can-focus">True</property>
+                                            <property name="halign">start</property>
+                                            <property name="margin-start">24</property>
+                                            <property name="label" translatable="yes">Choose views and sizes…</property>
                                           </object>
                                         </child>
                                       </object>

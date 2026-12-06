@@ -43,3 +43,11 @@ test('Typeahead',
     dependencies: [ nemo_private ],
   )
 )
+
+test('Scroll views',
+  executable('test-nemo-scroll-views',
+    'test-nemo-scroll-views.c',
+    include_directories: [ rootInclude ],
+    dependencies: [ gtk ],
+  )
+)

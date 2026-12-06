@@ -313,6 +313,12 @@
       <summary>Nemo uses the users home folder as the desktop</summary>
       <description>If set to true, then Nemo will use the user's home folder as the desktop.  If it is false, then it will use ~/Desktop as the desktop.</description>
     </key>
+    <key name="scroll-view-levels" type="u">
+      <range min="1" max="2097151"/>
+      <default>2097151</default>
+      <summary>Zoom levels included when switching views with the mouse wheel</summary>
+      <description>Bits 0–6 select list view levels, 7–13 compact view levels and 14–20 icon view levels, from smallest to largest. At least one level must be selected.</description>
+    </key>
     <key name="scroll-through-views" type="b">
       <default>true</default>
       <summary>Switch folder views when zooming with Ctrl and the mouse wheel</summary>

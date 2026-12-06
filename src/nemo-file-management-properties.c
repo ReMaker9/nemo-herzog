@@ -41,6 +41,7 @@
 #include <libnemo-private/nemo-module.h>
 
 #include "nemo-plugin-manager.h"
+#include "nemo-scroll-views.h"
 #include "nemo-template-config-widget.h"
 #include "nemo-actions.h"
 
@@ -865,6 +866,108 @@ set_gtk_filechooser_sort_first (GObject *object,
 				gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (object)));
 }
 
+typedef struct {
+    GtkDialog *dialog;
+    GtkToggleButton *rows[SCROLL_VIEW_COUNT];
+    GtkToggleButton *levels[SCROLL_LEVEL_COUNT];
+    guint32 enabled;
+    gboolean updating;
+} ScrollChoices;
+
+static void
+update_scroll_choices (GtkToggleButton *changed, ScrollChoices *choices)
+{
+    if (choices->updating) {
+        return;
+    }
+
+    choices->updating = TRUE;
+    choices->enabled = 0;
+    for (int row = 0; row < SCROLL_VIEW_COUNT; row++) {
+        GtkToggleButton *all = choices->rows[row];
+        int selected = 0;
+        for (int level = 0; level < NEMO_ZOOM_LEVEL_N_ENTRIES; level++) {
+            int i = row * NEMO_ZOOM_LEVEL_N_ENTRIES + level;
+            if (changed == all) {
+                gtk_toggle_button_set_active (choices->levels[i], gtk_toggle_button_get_active (all));
+            }
+            if (gtk_toggle_button_get_active (choices->levels[i])) {
+                choices->enabled |= 1u << i;
+                selected++;
+            }
+        }
+        gtk_toggle_button_set_active (all, selected == NEMO_ZOOM_LEVEL_N_ENTRIES);
+        gtk_toggle_button_set_inconsistent (all, selected > 0 && selected < NEMO_ZOOM_LEVEL_N_ENTRIES);
+    }
+    gtk_dialog_set_response_sensitive (choices->dialog, GTK_RESPONSE_APPLY, choices->enabled != 0);
+    choices->updating = FALSE;
+}
+
+static void
+scroll_choices_response (GtkDialog *dialog, int response, ScrollChoices *choices)
+{
+    if (response == GTK_RESPONSE_APPLY && choices->enabled != 0) {
+        g_settings_set_uint (nemo_preferences, NEMO_PREFERENCES_SCROLL_VIEW_LEVELS, choices->enabled);
+    }
+    gtk_widget_destroy (GTK_WIDGET (dialog));
+}
+
+static void
+choose_scroll_levels (GtkButton *button, GtkBuilder *builder)
+{
+    const char *names[SCROLL_VIEW_COUNT] = {
+        [SCROLL_VIEW_LIST] = _("List View"),
+        [SCROLL_VIEW_COMPACT] = _("Compact View"),
+        [SCROLL_VIEW_ICON] = _("Icon View")
+    };
+    GtkTreeModel *sizes = gtk_combo_box_get_model (GTK_COMBO_BOX (W (NEMO_FILE_MANAGEMENT_PROPERTIES_ICON_VIEW_ZOOM_WIDGET)));
+    guint32 enabled = g_settings_get_uint (nemo_preferences, NEMO_PREFERENCES_SCROLL_VIEW_LEVELS);
+    GtkWidget *dialog = gtk_dialog_new_with_buttons (_("Ctrl + Mouse Wheel"),
+                                                    GTK_WINDOW (W ("file_management_dialog")),
+                                                    GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+                                                    _("_Cancel"), GTK_RESPONSE_CANCEL,
+                                                    _("_Apply"), GTK_RESPONSE_APPLY, NULL);
+    ScrollChoices *choices = g_new0 (ScrollChoices, 1);
+    choices->dialog = GTK_DIALOG (dialog);
+    g_object_set_data_full (G_OBJECT (dialog), "scroll-choices", choices, g_free);
+    g_signal_connect (dialog, "response", G_CALLBACK (scroll_choices_response), choices);
+    gtk_window_set_resizable (GTK_WINDOW (dialog), FALSE);
+
+    GtkWidget *grid = gtk_grid_new ();
+    gtk_container_set_border_width (GTK_CONTAINER (grid), 16);
+    gtk_grid_set_column_spacing (GTK_GRID (grid), 12);
+    gtk_grid_set_row_spacing (GTK_GRID (grid), 12);
+    gtk_container_add (GTK_CONTAINER (gtk_dialog_get_content_area (choices->dialog)), grid);
+    GtkWidget *hint = gtk_label_new (_("Select at least one size. Click a view to select or clear all its sizes."));
+    gtk_widget_set_halign (hint, GTK_ALIGN_START);
+    gtk_grid_attach (GTK_GRID (grid), hint, 0, 0, NEMO_ZOOM_LEVEL_N_ENTRIES + 1, 1);
+
+    for (int row = 0; row < SCROLL_VIEW_COUNT; row++) {
+        GtkWidget *toggle = gtk_check_button_new_with_label (names[row]);
+        choices->rows[row] = GTK_TOGGLE_BUTTON (toggle);
+        gtk_grid_attach (GTK_GRID (grid), toggle, 0, row + 1, 1, 1);
+        g_signal_connect (toggle, "toggled", G_CALLBACK (update_scroll_choices), choices);
+    }
+    for (int level = 0; level < NEMO_ZOOM_LEVEL_N_ENTRIES; level++) {
+        GtkTreeIter iter;
+        g_autofree char *size = NULL;
+        gtk_tree_model_iter_nth_child (sizes, &iter, NULL, level);
+        gtk_tree_model_get (sizes, &iter, 0, &size, -1);
+        for (int row = 0; row < SCROLL_VIEW_COUNT; row++) {
+            int i = row * NEMO_ZOOM_LEVEL_N_ENTRIES + level;
+            GtkWidget *toggle = gtk_check_button_new_with_label (size);
+            g_autofree char *label = g_strdup_printf ("%s %s", names[row], size);
+            atk_object_set_name (gtk_widget_get_accessible (toggle), label);
+            choices->levels[i] = GTK_TOGGLE_BUTTON (toggle);
+            gtk_toggle_button_set_active (choices->levels[i], (enabled & (1u << i)) != 0);
+            gtk_grid_attach (GTK_GRID (grid), toggle, level + 1, row + 1, 1, 1);
+            g_signal_connect (toggle, "toggled", G_CALLBACK (update_scroll_choices), choices);
+        }
+    }
+    update_scroll_choices (NULL, choices);
+    gtk_widget_show_all (dialog);
+}
+
 static  void
 nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
                                               GtkWindow   *window,
@@ -1022,6 +1125,9 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
                NEMO_PREFERENCES_DATE_FONT_CHOICE,
                (const char **) date_font_choice_values);
     bind_builder_bool (builder, nemo_preferences, "scroll_through_views", NEMO_PREFERENCES_SCROLL_THROUGH_VIEWS);
+    g_object_bind_property (W ("scroll_through_views"), "active", W ("choose_scroll_levels"),
+                            "sensitive", G_BINDING_SYNC_CREATE);
+    g_signal_connect (W ("choose_scroll_levels"), "clicked", G_CALLBACK (choose_scroll_levels), builder);
     bind_builder_bool (builder, nemo_preferences, "type_to_select", NEMO_PREFERENCES_TYPE_TO_SELECT);
     g_settings_bind (nemo_preferences, NEMO_PREFERENCES_TYPE_TO_SELECT_TIMEOUT,
                      W ("type_to_select_timeout"), "value", G_SETTINGS_BIND_DEFAULT);

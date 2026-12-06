@@ -49,5 +49,21 @@ msgid "Switch views when zooming with Ctrl + mouse wheel"
 msgstr "Mit Strg + Mausrad beim Zoomen die Ansicht wechseln"
 
 #: gresources/nemo-file-management-properties.glade
-msgid "Scroll up through all zoom levels of the list, compact and icon views. Scroll down to go back."
-msgstr "Nach oben durch alle Größen der Listen-, Kompakt- und Symbolansicht scrollen. Nach unten geht es in umgekehrter Reihenfolge zurück."
+msgid "Scroll up through the selected zoom levels of the list, compact and icon views. Scroll down to go back."
+msgstr "Nach oben durch die gewählten Größen der Listen-, Kompakt- und Symbolansicht scrollen. Nach unten geht es in umgekehrter Reihenfolge zurück."
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Choose views and sizes…"
+msgstr "Ansichten und Größen auswählen …"
+
+#: src/nemo-file-management-properties.c
+msgid "Ctrl + Mouse Wheel"
+msgstr "Strg + Mausrad"
+
+#: src/nemo-file-management-properties.c
+msgid "Select at least one size. Click a view to select or clear all its sizes."
+msgstr "Wähle mindestens eine Größe. Ein Klick auf die Ansicht schaltet alle ihre Größen ein oder aus."
+
+#: src/nemo-file-management-properties.c
+msgid "_Apply"
+msgstr "Ü_bernehmen"

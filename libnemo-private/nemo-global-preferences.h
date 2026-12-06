@@ -146,8 +146,10 @@ typedef enum
 #define NEMO_PREFERENCES_DEFAULT_SORT_ORDER			"default-sort-order"
 #define NEMO_PREFERENCES_DEFAULT_SORT_IN_REVERSE_ORDER	"default-sort-in-reverse-order"
 
-/* The default folder viewer - one of the two enums below */
 #define NEMO_PREFERENCES_SCROLL_THROUGH_VIEWS "scroll-through-views"
+#define NEMO_PREFERENCES_SCROLL_VIEW_LEVELS "scroll-view-levels"
+
+/* The default folder viewer - one of the two enums below */
 #define NEMO_PREFERENCES_DEFAULT_FOLDER_VIEWER		"default-folder-viewer"
 #define NEMO_PREFERENCES_INHERIT_FOLDER_VIEWER		"inherit-folder-viewer"
 
