@@ -748,9 +748,8 @@ get_executable_text_file_action (GtkWindow *parent_window, LaunchLocation *locat
 	dialog = eel_create_question_dialog (prompt,
 					     detail,
 					     _("Run in _Terminal"), RESPONSE_RUN_IN_TERMINAL,
-     					     _("_Display"), RESPONSE_DISPLAY,
+					     GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
 					     parent_window);
-	gtk_dialog_add_button (dialog, GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL);
 	gtk_dialog_add_button (dialog, _("_Run"), RESPONSE_RUN);
 	gtk_dialog_set_default_response (dialog, GTK_RESPONSE_CANCEL);
 
