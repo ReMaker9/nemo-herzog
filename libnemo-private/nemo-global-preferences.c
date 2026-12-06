@@ -78,6 +78,27 @@ GFileMonitor *tz_mon;
 /*
  * Public functions
  */
+/* A NULL application restores the prompt for this MIME type only. */
+void
+nemo_global_preferences_set_text_viewer (const char *mime_type, GAppInfo *application)
+{
+    g_autoptr(GVariant) viewers = g_settings_get_value (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS);
+    GVariantDict dict;
+
+    if (application != NULL && g_app_info_get_id (application) == NULL) {
+        return;
+    }
+
+    g_variant_dict_init (&dict, viewers);
+    if (application != NULL) {
+        g_variant_dict_insert (&dict, mime_type, "s", g_app_info_get_id (application));
+    } else {
+        g_variant_dict_remove (&dict, mime_type);
+    }
+    g_settings_set_value (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS,
+                          g_variant_dict_end (&dict));
+}
+
 char *
 nemo_global_preferences_get_default_folder_viewer_preference_as_iid (void)
 {

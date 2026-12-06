@@ -695,21 +695,23 @@ out:
 }
 
 static void
-remember_text_viewer (const char *mime_type, GAppInfo *application)
+open_with_selected_viewer (GtkButton *button, GtkDialog *dialog)
 {
-	const char *id = g_app_info_get_id (application);
-	g_autoptr(GVariant) viewers = NULL;
-	GVariantDict dict;
+	gtk_dialog_response (dialog, RESPONSE_DISPLAY);
+}
 
-	if (id == NULL) {
-		return;
+static void
+update_viewer_button (GtkAppChooser *chooser, GtkButton *button)
+{
+	g_autoptr(GAppInfo) app = gtk_app_chooser_get_app_info (chooser);
+	g_autofree char *label = NULL;
+
+	if (app != NULL) {
+		/* Translators: %s is the name of the selected application. */
+		label = g_strdup_printf (_("Open file with %s"), g_app_info_get_display_name (app));
 	}
-
-	viewers = g_settings_get_value (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS);
-	g_variant_dict_init (&dict, viewers);
-	g_variant_dict_insert (&dict, mime_type, "s", id);
-	g_settings_set_value (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS,
-	                      g_variant_dict_end (&dict));
+	gtk_button_set_label (button, label ? label : _("Choose an application"));
+	gtk_widget_set_sensitive (GTK_WIDGET (button), app != NULL);
 }
 
 static ActivationAction
@@ -720,7 +722,7 @@ get_executable_text_file_action (GtkWindow *parent_window, LaunchLocation *locat
 	g_autoptr(GVariant) viewers = g_settings_get_value (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS);
 	const char *id;
 	GtkDialog *dialog;
-	GtkWidget *area, *row, *label, *chooser, *remember;
+	GtkWidget *area, *row, *label, *chooser, *remember, *open;
 	char *file_name;
 	char *prompt;
 	char *detail;
@@ -764,10 +766,18 @@ get_executable_text_file_action (GtkWindow *parent_window, LaunchLocation *locat
 	gtk_box_pack_start (GTK_BOX (area), row, FALSE, FALSE, 0);
 
 	remember = gtk_check_button_new_with_mnemonic (_("_Always open files of this type this way"));
-	gtk_widget_set_tooltip_text (remember, _("Only applies to Display. Nemo will use this application without asking again."));
+	gtk_widget_set_tooltip_text (remember, _("Nemo will open this file type with the selected application without asking again. This does not apply to Run or Run in Terminal."));
 	gtk_box_pack_start (GTK_BOX (area), remember, FALSE, FALSE, 0);
+
+	open = gtk_button_new ();
+	gtk_style_context_add_class (gtk_widget_get_style_context (open), GTK_STYLE_CLASS_SUGGESTED_ACTION);
+	gtk_box_pack_start (GTK_BOX (area), open, FALSE, FALSE, 0);
+	g_signal_connect (open, "clicked", G_CALLBACK (open_with_selected_viewer), dialog);
+	g_signal_connect (chooser, "changed", G_CALLBACK (update_viewer_button), open);
+	update_viewer_button (GTK_APP_CHOOSER (chooser), GTK_BUTTON (open));
 	gtk_widget_show_all (row);
 	gtk_widget_show (remember);
+	gtk_widget_show (open);
 	gtk_widget_show (GTK_WIDGET (dialog));
 
 	g_free (prompt);
@@ -778,7 +788,7 @@ get_executable_text_file_action (GtkWindow *parent_window, LaunchLocation *locat
 		location->application = gtk_app_chooser_get_app_info (GTK_APP_CHOOSER (chooser));
 		if (location->application != NULL &&
 		    gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (remember))) {
-			remember_text_viewer (mime_type, location->application);
+			nemo_global_preferences_set_text_viewer (mime_type, location->application);
 		}
 	}
 	gtk_widget_destroy (GTK_WIDGET (dialog));

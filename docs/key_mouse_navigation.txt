@@ -69,10 +69,13 @@ then files, in view order. For example, type "ku" to select the folder
 change the delay or switch back to filtering as you type.
 
 When Nemo asks how to open an executable text file, choose an application
-under "Display with" and click Display. Select "Always open files of this
-type this way" to skip the question for that file type in Nemo. Run and
-Run in Terminal always ignore this checkbox. To clear all saved choices,
-go to Preferences > Behavior > Executable Text Files.
+under "Display with" and click the button with the application's name.
+Select "Always open files of this type this way" before opening the file
+to skip the question for that file type in Nemo. Run and
+Run in Terminal always ignore this checkbox. Under Preferences > Behavior >
+Executable Text Files, use Change to choose a different application or
+Reset to ask again for just that file type. Reset all associations clears
+all saved choices for executable text files in Nemo.
 
 In rename mode:
 

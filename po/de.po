@@ -77,9 +77,38 @@ msgid "_Always open files of this type this way"
 msgstr "Dateien dieses Typs _immer so öffnen"
 
 #: src/nemo-mime-actions.c
-msgid "Only applies to Display. Nemo will use this application without asking again."
-msgstr "Gilt nur für „Anzeigen“. Nemo öffnet Dateien dieses Typs künftig ohne Nachfrage mit diesem Programm."
+msgid "Nemo will open this file type with the selected application without asking again. This does not apply to Run or Run in Terminal."
+msgstr "Nemo öffnet diesen Dateityp künftig ohne Nachfrage mit dem ausgewählten Programm. Das gilt weder für „Ausführen“ noch für „Im Terminal ausführen“."
+
+#: src/nemo-mime-actions.c
+#, c-format
+msgid "Open file with %s"
+msgstr "Datei mit %s öffnen"
+
+#: src/nemo-mime-actions.c
+msgid "Choose an application"
+msgstr "Programm auswählen"
 
 #: gresources/nemo-file-management-properties.glade
-msgid "Forget saved viewer choices"
-msgstr "Gespeicherte Programmauswahl zurücksetzen"
+msgid "Reset all associations"
+msgstr "Alle Zuordnungen zurücksetzen"
+
+#: src/nemo-file-management-properties.c
+msgid "Not installed"
+msgstr "Nicht installiert"
+
+#: src/nemo-file-management-properties.c
+msgid "Change…"
+msgstr "Ändern …"
+
+#: src/nemo-file-management-properties.c
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: src/nemo-file-management-properties.c
+msgid "Ask again the next time you open this file type"
+msgstr "Beim nächsten Öffnen dieses Dateityps wieder nachfragen"
+
+#: src/nemo-file-management-properties.c
+msgid "No applications saved yet. Choose “Always open files of this type this way” when opening a file."
+msgstr "Noch keine Programme gespeichert. Wähle beim Öffnen einer Datei „Dateien dieses Typs immer so öffnen“."

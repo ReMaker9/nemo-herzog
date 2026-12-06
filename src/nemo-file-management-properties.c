@@ -30,6 +30,7 @@
 #include <time.h>
 #include <gtk/gtk.h>
 #include <gio/gio.h>
+#include <gio/gdesktopappinfo.h>
 
 #include <glib/gi18n.h>
 
@@ -968,11 +969,111 @@ choose_scroll_levels (GtkButton *button, GtkBuilder *builder)
     gtk_widget_show_all (dialog);
 }
 
-static gboolean
-has_saved_viewers (GValue *value, GVariant *viewers, gpointer user_data)
+static void
+viewer_chooser_response (GtkDialog *dialog, int response, gpointer user_data)
 {
-    g_value_set_boolean (value, g_variant_n_children (viewers) > 0);
-    return TRUE;
+    if (response == GTK_RESPONSE_OK) {
+        GtkAppChooser *chooser = GTK_APP_CHOOSER (dialog);
+        g_autoptr(GAppInfo) app = gtk_app_chooser_get_app_info (chooser);
+        g_autofree char *mime_type = gtk_app_chooser_get_content_type (chooser);
+
+        if (app != NULL) {
+            nemo_global_preferences_set_text_viewer (mime_type, app);
+        }
+    }
+    gtk_widget_destroy (GTK_WIDGET (dialog));
+}
+
+static void
+change_saved_viewer (GtkButton *button, gpointer user_data)
+{
+    GtkWindow *parent = GTK_WINDOW (gtk_widget_get_toplevel (GTK_WIDGET (button)));
+    GtkWidget *dialog = gtk_app_chooser_dialog_new_for_content_type (parent,
+                                                                    GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+                                                                    user_data);
+    GtkWidget *chooser = gtk_app_chooser_dialog_get_widget (GTK_APP_CHOOSER_DIALOG (dialog));
+    gtk_app_chooser_widget_set_show_fallback (GTK_APP_CHOOSER_WIDGET (chooser), TRUE);
+    gtk_app_chooser_widget_set_show_other (GTK_APP_CHOOSER_WIDGET (chooser), TRUE);
+    g_signal_connect (dialog, "response", G_CALLBACK (viewer_chooser_response), NULL);
+    gtk_widget_show (dialog);
+}
+
+static void
+reset_saved_viewer (GtkButton *button, gpointer user_data)
+{
+    nemo_global_preferences_set_text_viewer (user_data, NULL);
+}
+
+static GtkWidget *
+viewer_label (const char *text)
+{
+    GtkWidget *label = gtk_label_new (text);
+    gtk_label_set_xalign (GTK_LABEL (label), 0);
+    gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
+    gtk_label_set_width_chars (GTK_LABEL (label), 17);
+    gtk_label_set_max_width_chars (GTK_LABEL (label), 17);
+    gtk_widget_set_tooltip_text (label, text);
+    return label;
+}
+
+static void
+update_saved_viewers (GtkBuilder *builder)
+{
+    GtkGrid *grid = GTK_GRID (W ("scripts_viewers"));
+    g_autoptr(GVariant) viewers = g_settings_get_value (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS);
+    GVariantIter iter;
+    g_autoptr(GList) types = NULL;
+    char *mime_type;
+    int row = 0;
+
+    gtk_container_foreach (GTK_CONTAINER (grid), (GtkCallback) gtk_widget_destroy, NULL);
+    g_variant_iter_init (&iter, viewers);
+    while (g_variant_iter_next (&iter, "{sv}", &mime_type, NULL)) {
+        types = g_list_prepend (types, mime_type);
+    }
+
+    types = g_list_sort (types, (GCompareFunc) g_strcmp0);
+    for (GList *l = types; l != NULL; l = l->next) {
+        const char *id;
+        mime_type = l->data;
+        if (!g_variant_lookup (viewers, mime_type, "&s", &id)) {
+            g_free (mime_type);
+            continue;
+        }
+
+        g_autoptr(GDesktopAppInfo) app = g_desktop_app_info_new (id);
+        g_autofree char *description = g_content_type_get_description (mime_type);
+        GtkWidget *type = viewer_label (description);
+        GtkWidget *name = viewer_label (app ? g_app_info_get_display_name (G_APP_INFO (app)) : _("Not installed"));
+        GtkWidget *change = gtk_button_new_with_label (_("Change…"));
+        GtkWidget *reset = gtk_button_new_with_label (_("Reset"));
+
+        g_autofree char *hint = g_strdup_printf ("%s (%s)", description, mime_type);
+        gtk_widget_set_tooltip_text (type, hint);
+        if (app == NULL) {
+            gtk_widget_set_tooltip_text (name, id);
+        }
+        gtk_widget_set_tooltip_text (reset, _("Ask again the next time you open this file type"));
+        gtk_grid_attach (grid, type, 0, row, 1, 1);
+        gtk_grid_attach (grid, name, 1, row, 1, 1);
+        gtk_grid_attach (grid, change, 2, row, 1, 1);
+        gtk_grid_attach (grid, reset, 3, row, 1, 1);
+        g_object_set_data_full (G_OBJECT (type), "mime-type", mime_type, g_free);
+        g_signal_connect (change, "clicked", G_CALLBACK (change_saved_viewer), mime_type);
+        g_signal_connect (reset, "clicked", G_CALLBACK (reset_saved_viewer), mime_type);
+        row++;
+    }
+
+    gtk_widget_set_sensitive (GTK_WIDGET (W ("scripts_reset_viewers")), row > 0);
+    if (row == 0) {
+        GtkWidget *empty = gtk_label_new (_("No applications saved yet. Choose “Always open files of this type this way” when opening a file."));
+        gtk_label_set_max_width_chars (GTK_LABEL (empty), 55);
+        gtk_label_set_line_wrap (GTK_LABEL (empty), TRUE);
+        gtk_label_set_xalign (GTK_LABEL (empty), 0);
+        gtk_style_context_add_class (gtk_widget_get_style_context (empty), "dim-label");
+        gtk_grid_attach (grid, empty, 0, 0, 4, 1);
+    }
+    gtk_widget_show_all (GTK_WIDGET (grid));
 }
 
 static void
@@ -1157,9 +1258,9 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
 			    (const char **) executable_text_components,
 			    NEMO_PREFERENCES_EXECUTABLE_TEXT_ACTIVATION,
 			    (const char **) executable_text_values);
-    g_settings_bind_with_mapping (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS,
-                                  W ("scripts_reset_viewers"), "sensitive", G_SETTINGS_BIND_GET,
-                                  has_saved_viewers, NULL, NULL, NULL);
+    g_signal_connect_object (nemo_preferences, "changed::" NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS,
+                             G_CALLBACK (update_saved_viewers), builder, G_CONNECT_SWAPPED);
+    update_saved_viewers (builder);
     g_signal_connect (W ("scripts_reset_viewers"), "clicked", G_CALLBACK (reset_saved_viewers), NULL);
 
 	bind_builder_uint_enum (builder, nemo_preferences,

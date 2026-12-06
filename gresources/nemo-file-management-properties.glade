@@ -1471,9 +1471,17 @@ along with .  If not, see <http://www.gnu.org/licenses/>.
                                               <object class="GtkButton" id="scripts_reset_viewers">
                                                 <property name="visible">True</property>
                                                 <property name="halign">start</property>
-                                                <property name="label" translatable="yes">Forget saved viewer choices</property>
+                                                <property name="label" translatable="yes">Reset all associations</property>
                                               </object>
                                             </child>
+                                          </object>
+                                        </child>
+                                        <child>
+                                          <object class="GtkGrid" id="scripts_viewers">
+                                            <property name="visible">True</property>
+                                            <property name="halign">start</property>
+                                            <property name="column-spacing">12</property>
+                                            <property name="row-spacing">8</property>
                                           </object>
                                         </child>
                                       </object>
