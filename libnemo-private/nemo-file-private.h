@@ -83,6 +83,7 @@ struct NemoFileDetails
 	GRefString *group;
 	
 	time_t atime; /* 0 is unknown */
+    guint32 atime_usec;
 	time_t mtime; /* 0 is unknown */
 	time_t ctime; /* 0 is unknown */
     time_t btime; /* 0 is unknown */

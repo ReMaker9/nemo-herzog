@@ -504,6 +504,7 @@ nemo_file_clear_info (NemoFile *file)
 	file->details->sort_order = 0;
 	file->details->mtime = 0;
 	file->details->atime = 0;
+    file->details->atime_usec = 0;
 	file->details->ctime = 0;
     file->details->btime = 0;
 	file->details->trash_time = 0;
@@ -2607,10 +2608,12 @@ update_info_internal (NemoFile *file,
 	file->details->sort_order = sort_order;
 
 	atime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_ACCESS);
+    guint32 atime_usec = g_file_info_get_attribute_uint32 (info, G_FILE_ATTRIBUTE_TIME_ACCESS_USEC);
 	ctime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_CHANGED);
     mtime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_MODIFIED);
 	btime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_CREATED);
 	if (file->details->atime != atime ||
+        file->details->atime_usec != atime_usec ||
 	    file->details->mtime != mtime ||
 	    file->details->ctime != ctime ||
         file->details->btime != btime) {
@@ -2621,6 +2624,7 @@ update_info_internal (NemoFile *file,
 		changed = TRUE;
 	}
 	file->details->atime = atime;
+    file->details->atime_usec = atime_usec;
 	file->details->ctime = ctime;
 	file->details->mtime = mtime;
     file->details->btime = btime;
@@ -3457,6 +3461,21 @@ nemo_file_compare_for_sort (NemoFile *file_1,
 	if (file_1 == file_2) {
 		return 0;
 	}
+
+    /* Both date columns in Nemo's history represent the last open. Compare
+     * them before applying the normal folder, favorite and pin priorities. */
+    if ((sort_type == NEMO_FILE_SORT_BY_ATIME || sort_type == NEMO_FILE_SORT_BY_MTIME) &&
+        file_1->details->directory == file_2->details->directory &&
+        nemo_directory_is_nemo_recent (file_1->details->directory)) {
+        result = compare_by_time (file_1, file_2, NEMO_DATE_TYPE_ACCESSED);
+        if (result == 0) {
+            result = (int) file_1->details->atime_usec - (int) file_2->details->atime_usec;
+        }
+        if (result == 0) {
+            result = compare_by_full_path (file_1, file_2);
+        }
+        return reversed ? -result : result;
+    }
 
 	result = nemo_file_compare_for_sort_internal (file_1, file_2, directories_first, favorites_first, reversed);
 

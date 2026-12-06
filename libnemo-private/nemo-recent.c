@@ -112,12 +112,14 @@ retention_changed (GSettings *settings, const char *key, gpointer data)
 }
 
 static void
-set_entry (const char *uri, const char *mime, gint64 opened)
+set_entry (const char *uri, const char *mime, gint64 opened_us)
 {
     g_autofree char *id = g_compute_checksum_for_string (G_CHECKSUM_SHA256, uri, -1);
     g_key_file_set_string (history, id, "uri", uri);
     g_key_file_set_string (history, id, "mime", mime ? mime : "application/octet-stream");
-    g_key_file_set_int64 (history, id, "opened", opened);
+    /* Keep the existing seconds field for expiry and older history files. */
+    g_key_file_set_int64 (history, id, "opened", opened_us / G_USEC_PER_SEC);
+    g_key_file_set_integer (history, id, "opened-usec", opened_us % G_USEC_PER_SEC);
 }
 
 static void
@@ -127,7 +129,7 @@ remember (const char *uri, const char *mime)
         return;
     }
 
-    set_entry (uri, mime, time (NULL));
+    set_entry (uri, mime, g_get_real_time ());
     if (expiry_timer == 0) {
         expire_history (NULL);
     }
@@ -151,7 +153,8 @@ import_recent_items (void)
 
         if (gtk_recent_info_has_application (info, app) &&
             gtk_recent_info_get_application_info (info, app, NULL, NULL, &opened)) {
-            set_entry (gtk_recent_info_get_uri (info), gtk_recent_info_get_mime_type (info), opened);
+            set_entry (gtk_recent_info_get_uri (info), gtk_recent_info_get_mime_type (info),
+                       (gint64) opened * G_USEC_PER_SEC);
         }
     }
     g_list_free_full (items, (GDestroyNotify) gtk_recent_info_unref);
@@ -246,7 +249,9 @@ nemo_recent_get_file_info (const char *name)
         g_file_info_set_attribute_string (info, G_FILE_ATTRIBUTE_STANDARD_TARGET_URI, uri);
         /* The virtual entry changes when the target is opened. */
         gint64 opened = g_key_file_get_int64 (history, name, "opened", NULL);
+        guint32 usec = g_key_file_get_integer (history, name, "opened-usec", NULL);
         g_file_info_set_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_ACCESS, opened);
+        g_file_info_set_attribute_uint32 (info, G_FILE_ATTRIBUTE_TIME_ACCESS_USEC, usec);
         g_file_info_set_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_MODIFIED, opened);
         icon = g_content_type_get_icon (mime);
     }

@@ -51,6 +51,46 @@ test_file_size (void)
 }
 
 static void
+test_open_order (void)
+{
+    if (!gtk_init_check (NULL, NULL)) {
+        g_test_skip ("NemoFile requires a GTK icon theme and display");
+        return;
+    }
+
+    nemo_global_preferences_init ();
+    NemoFile *folder = nemo_file_get_by_uri (NEMO_RECENT_URI "folder");
+    NemoFile *file = nemo_file_get_by_uri (NEMO_RECENT_URI "file");
+    g_autoptr(GFileInfo) info = g_file_info_new ();
+    g_autoptr(GIcon) icon = g_themed_icon_new ("folder");
+    g_file_info_set_icon (info, icon);
+    g_file_info_set_display_name (info, "Z");
+    g_file_info_set_file_type (info, G_FILE_TYPE_DIRECTORY);
+    g_file_info_set_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_ACCESS, 100);
+    nemo_file_update_info (folder, info);
+
+    g_file_info_set_display_name (info, "A");
+    g_file_info_set_file_type (info, G_FILE_TYPE_REGULAR);
+    g_file_info_set_attribute_uint32 (info, G_FILE_ATTRIBUTE_TIME_ACCESS_USEC, 500);
+    nemo_file_update_info (file, info);
+
+    /* List view uses access time. Icon and compact views use modification time. */
+    const NemoFileSortType sorts[] = { NEMO_FILE_SORT_BY_ATIME, NEMO_FILE_SORT_BY_MTIME };
+    for (guint i = 0; i < G_N_ELEMENTS (sorts); i++) {
+        g_assert_cmpint (nemo_file_compare_for_sort (file, folder, sorts[i], TRUE, TRUE, TRUE, NULL), <, 0);
+    }
+
+    g_file_info_set_file_type (info, G_FILE_TYPE_DIRECTORY);
+    g_file_info_set_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_ACCESS, 101);
+    nemo_file_update_info (folder, info);
+    for (guint i = 0; i < G_N_ELEMENTS (sorts); i++) {
+        g_assert_cmpint (nemo_file_compare_for_sort (file, folder, sorts[i], TRUE, TRUE, TRUE, NULL), >, 0);
+    }
+    nemo_file_unref (folder);
+    nemo_file_unref (file);
+}
+
+static void
 test_history (void)
 {
     g_autofree char *dir = g_build_filename (g_get_user_data_dir (), "nemo", "history", NULL);
@@ -111,6 +151,7 @@ main (int argc, char **argv)
     g_test_init (&argc, &argv, NULL);
     g_test_add_func ("/recent/retention-and-privacy", test_history);
     g_test_add_func ("/recent/file-size", test_file_size);
+    g_test_add_func ("/recent/open-order", test_open_order);
     int result = g_test_run ();
     g_autofree char *nemo = g_build_filename (tmp, "nemo", NULL);
     g_rmdir (nemo);
