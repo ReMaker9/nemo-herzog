@@ -20,23 +20,13 @@
 
 #include "nemo-recent.h"
 #include "nemo-global-preferences.h"
+#include "nemo-directory-private.h"
+#include <glib/gi18n.h>
 #include <time.h>
 
 #include <eel/eel-vfs-extensions.h>
 
 #define DEFAULT_APP_EXEC "gnome-open %u"
-
-static GtkRecentManager *
-nemo_recent_get_manager (void)
-{
-	static GtkRecentManager *manager = NULL;
-
-	if (manager == NULL) {
-		manager = gtk_recent_manager_get_default ();
-	}
-
-	return manager;
-}
 
 gboolean
 nemo_recent_is_enabled (void)
@@ -45,74 +35,253 @@ nemo_recent_is_enabled (void)
            g_settings_get_int (cinnamon_privacy_preferences, NEMO_PREFERENCES_RECENT_MAX_AGE) != 0;
 }
 
-void
-nemo_recent_add_folder (GFile *location)
+/* One private history per user. The desktop recent backend omits directories
+ * and can expire documents sooner than Nemo's own retention period. */
+static GKeyFile *history;
+static GFile *history_file;
+static guint expiry_timer;
+static guint save_idle_id;
+
+static gboolean
+save_history (gpointer unused)
 {
-    if (!nemo_recent_is_enabled () || !g_file_is_native (location)) {
+    save_idle_id = 0;
+    gsize len;
+    g_autofree char *data = g_key_file_to_data (history, &len, NULL);
+    g_autoptr(GError) error = NULL;
+    if (!g_file_replace_contents (history_file, data, len, NULL, FALSE,
+                                  G_FILE_CREATE_PRIVATE | G_FILE_CREATE_REPLACE_DESTINATION,
+                                  NULL, NULL, &error)) {
+        g_warning ("Could not save Nemo history: %s", error->message);
+    }
+
+    g_autoptr(GFile) location = g_file_new_for_uri (NEMO_RECENT_URI);
+    NemoDirectory *directory = nemo_directory_get_existing (location);
+    if (directory != NULL) {
+        if (nemo_directory_is_file_list_monitored (directory)) {
+            nemo_directory_force_reload_internal (directory, 0);
+        }
+        nemo_directory_unref (directory);
+    }
+    return G_SOURCE_REMOVE;
+}
+
+/* Opening several files at once only needs one write and one view update. */
+static void
+queue_save (void)
+{
+    if (save_idle_id == 0) {
+        save_idle_id = g_idle_add (save_history, NULL);
+    }
+}
+
+static gboolean
+expire_history (gpointer unused)
+{
+    gint64 now = time (NULL);
+    gint64 age = (gint64) g_settings_get_uint (nemo_preferences, NEMO_PREFERENCES_RECENT_DAYS) * 86400;
+    gboolean enabled = nemo_recent_is_enabled ();
+    gboolean changed = FALSE;
+    gint64 next = 0;
+    g_auto(GStrv) names = g_key_file_get_groups (history, NULL);
+
+    expiry_timer = 0;
+    for (int i = 0; names[i] != NULL; i++) {
+        gint64 opened = g_key_file_get_int64 (history, names[i], "opened", NULL);
+        if (!enabled || opened <= now - age || opened > now) {
+            g_key_file_remove_group (history, names[i], NULL);
+            changed = TRUE;
+        } else if (next == 0 || opened + age < next) {
+            next = opened + age;
+        }
+    }
+    if (next != 0) {
+        expiry_timer = g_timeout_add_seconds (next - now, expire_history, NULL);
+    }
+    if (changed) {
+        queue_save ();
+    }
+    return G_SOURCE_REMOVE;
+}
+
+static void
+retention_changed (GSettings *settings, const char *key, gpointer data)
+{
+    g_clear_handle_id (&expiry_timer, g_source_remove);
+    expire_history (NULL);
+}
+
+static void
+set_entry (const char *uri, const char *mime, gint64 opened)
+{
+    g_autofree char *id = g_compute_checksum_for_string (G_CHECKSUM_SHA256, uri, -1);
+    g_key_file_set_string (history, id, "uri", uri);
+    g_key_file_set_string (history, id, "mime", mime ? mime : "application/octet-stream");
+    g_key_file_set_int64 (history, id, "opened", opened);
+}
+
+static void
+remember (const char *uri, const char *mime)
+{
+    if (history == NULL || !nemo_recent_is_enabled ()) {
         return;
     }
 
-    /* The default start location and filesystem root already have shortcuts. */
+    set_entry (uri, mime, time (NULL));
+    if (expiry_timer == 0) {
+        expire_history (NULL);
+    }
+    queue_save ();
+}
+
+/* Import once, so entries removed by the user stay removed. */
+static void
+import_recent_items (void)
+{
+    if (!nemo_recent_is_enabled ()) {
+        return;
+    }
+
+    const char *app = g_get_application_name ();
+    GList *items = gtk_recent_manager_get_items (gtk_recent_manager_get_default ());
+
+    for (GList *l = items; l != NULL; l = l->next) {
+        GtkRecentInfo *info = l->data;
+        time_t opened;
+
+        if (gtk_recent_info_has_application (info, app) &&
+            gtk_recent_info_get_application_info (info, app, NULL, NULL, &opened)) {
+            set_entry (gtk_recent_info_get_uri (info), gtk_recent_info_get_mime_type (info), opened);
+        }
+    }
+    g_list_free_full (items, (GDestroyNotify) gtk_recent_info_unref);
+}
+
+void
+nemo_recent_init (void)
+{
+    g_autofree char *dir = g_build_filename (g_get_user_data_dir (), "nemo", "history", NULL);
+    g_autofree char *path = g_build_filename (dir, "recent.ini", NULL);
+    g_autoptr(GError) error = NULL;
+
+    if (g_mkdir_with_parents (dir, 0700) != 0) {
+        g_warning ("Could not create the Nemo history directory");
+        return;
+    }
+
+    history = g_key_file_new ();
+    history_file = g_file_new_for_path (path);
+    if (!g_key_file_load_from_file (history, path, G_KEY_FILE_NONE, &error)) {
+        if (!g_error_matches (error, G_FILE_ERROR, G_FILE_ERROR_NOENT)) {
+            g_warning ("Could not load Nemo history: %s", error->message);
+            g_clear_pointer (&history, g_key_file_unref);
+            g_clear_object (&history_file);
+            return;
+        }
+
+        import_recent_items ();
+        queue_save ();
+    }
+
+    g_signal_connect (nemo_preferences, "changed::" NEMO_PREFERENCES_RECENT_DAYS,
+                      G_CALLBACK (retention_changed), NULL);
+    g_signal_connect (cinnamon_privacy_preferences, "changed::" NEMO_PREFERENCES_RECENT_ENABLED,
+                      G_CALLBACK (retention_changed), NULL);
+    g_signal_connect (cinnamon_privacy_preferences, "changed::" NEMO_PREFERENCES_RECENT_MAX_AGE,
+                      G_CALLBACK (retention_changed), NULL);
+    expire_history (NULL);
+}
+
+void
+nemo_recent_add_folder (GFile *location)
+{
+    if (!g_file_is_native (location)) {
+        return;
+    }
+
     g_autofree char *path = g_file_get_path (location);
     if (g_strcmp0 (path, g_get_home_dir ()) == 0 || g_strcmp0 (path, "/") == 0) {
         return;
     }
 
     g_autofree char *uri = g_file_get_uri (location);
-    GtkRecentData data = {
-        .mime_type = "inode/directory",
-        .app_name = (char *) g_get_application_name (),
-        .app_exec = "nemo %u",
-        .is_private = TRUE
-    };
-
-    gtk_recent_manager_add_full (nemo_recent_get_manager (), uri, &data);
+    remember (uri, "inode/directory");
 }
 
-/* Use Nemo's own timestamp. A later open in another application must not
- * move a file up in this menu or extend its lifetime here. */
-static time_t
-last_opened_in_nemo (GtkRecentInfo *info)
+/* Each row gets a stable virtual name. Only the activation URI points to
+ * the real file, so equally named files in different folders stay distinct. */
+GFileInfo *
+nemo_recent_get_file_info (const char *name)
 {
-    time_t opened = 0;
-    if (gtk_recent_info_has_application (info, g_get_application_name ())) {
-        gtk_recent_info_get_application_info (info, g_get_application_name (), NULL, NULL, &opened);
+    g_autoptr(GFileInfo) info = g_file_info_new ();
+    g_autoptr(GIcon) icon = NULL;
+    g_file_info_set_attribute_boolean (info, G_FILE_ATTRIBUTE_ACCESS_CAN_WRITE, FALSE);
+    g_file_info_set_attribute_boolean (info, G_FILE_ATTRIBUTE_ACCESS_CAN_RENAME, FALSE);
+    g_file_info_set_attribute_boolean (info, G_FILE_ATTRIBUTE_ACCESS_CAN_TRASH, FALSE);
+    g_file_info_set_attribute_boolean (info, G_FILE_ATTRIBUTE_ACCESS_CAN_DELETE, name != NULL);
+
+    if (name == NULL) {
+        g_file_info_set_name (info, "/");
+        g_file_info_set_display_name (info, _("Recently Used"));
+        g_file_info_set_file_type (info, G_FILE_TYPE_DIRECTORY);
+        g_file_info_set_content_type (info, "inode/directory");
+        icon = g_themed_icon_new ("document-open-recent");
+    } else {
+        if (history == NULL || !nemo_recent_is_enabled ()) {
+            return NULL;
+        }
+        g_autofree char *uri = g_key_file_get_string (history, name, "uri", NULL);
+        g_autofree char *mime = g_key_file_get_string (history, name, "mime", NULL);
+        if (uri == NULL || mime == NULL) {
+            return NULL;
+        }
+        g_autoptr(GFile) target = g_file_new_for_uri (uri);
+        g_autofree char *base = g_file_get_basename (target);
+        g_autofree char *display = base ? g_filename_display_name (base) : g_file_get_parse_name (target);
+        gboolean folder = g_str_equal (mime, "inode/directory");
+        g_file_info_set_name (info, name);
+        g_file_info_set_display_name (info, display);
+        g_file_info_set_file_type (info, folder ? G_FILE_TYPE_DIRECTORY : G_FILE_TYPE_REGULAR);
+        g_file_info_set_content_type (info, mime);
+        g_file_info_set_attribute_string (info, G_FILE_ATTRIBUTE_STANDARD_TARGET_URI, uri);
+        /* The virtual entry changes when the target is opened. */
+        gint64 opened = g_key_file_get_int64 (history, name, "opened", NULL);
+        g_file_info_set_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_ACCESS, opened);
+        g_file_info_set_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_MODIFIED, opened);
+        icon = g_content_type_get_icon (mime);
     }
-    return opened;
+    g_file_info_set_icon (info, icon);
+    return g_steal_pointer (&info);
 }
 
-static gint
-compare_recent_items (gconstpointer a, gconstpointer b)
-{
-    time_t first = last_opened_in_nemo ((GtkRecentInfo *) a);
-    time_t second = last_opened_in_nemo ((GtkRecentInfo *) b);
-    return (first < second) - (first > second);
-}
-
-/* The caller owns the list and each GtkRecentInfo reference. */
 GList *
-nemo_recent_get_items (void)
+nemo_recent_get_file_infos (void)
 {
-    if (!nemo_recent_is_enabled ()) {
+    GList *infos = NULL;
+    if (history == NULL || !nemo_recent_is_enabled ()) {
         return NULL;
     }
-
-    gint days = g_settings_get_int (cinnamon_privacy_preferences, NEMO_PREFERENCES_RECENT_MAX_AGE);
-    gint64 cutoff = days < 0 ? 0 : time (NULL) - (gint64) days * 86400;
-    GList *items = gtk_recent_manager_get_items (nemo_recent_get_manager ());
-    GList *next;
-
-    for (GList *l = items; l != NULL; l = next) {
-        GtkRecentInfo *info = l->data;
-        next = l->next;
-        time_t opened = last_opened_in_nemo (info);
-        if (opened == 0 || opened < cutoff) {
-            gtk_recent_info_unref (info);
-            items = g_list_delete_link (items, l);
+    g_auto(GStrv) names = g_key_file_get_groups (history, NULL);
+    for (int i = 0; names[i] != NULL; i++) {
+        GFileInfo *info = nemo_recent_get_file_info (names[i]);
+        if (info != NULL) {
+            infos = g_list_prepend (infos, info);
         }
     }
+    return infos;
+}
 
-    return g_list_sort (items, compare_recent_items);
+void
+nemo_recent_remove_items (const GList *files)
+{
+    if (history == NULL) {
+        return;
+    }
+    for (const GList *l = files; l != NULL; l = l->next) {
+        g_autofree char *id = nemo_file_get_name (l->data);
+        g_key_file_remove_group (history, id, NULL);
+    }
+    queue_save ();
 }
 
 void
@@ -145,6 +314,7 @@ nemo_recent_add_file (NemoFile *file,
 	recent_data.description = NULL;
 
 	recent_data.mime_type = nemo_file_get_mime_type (file);
+    remember (uri, recent_data.mime_type);
 	recent_data.app_name = g_strdup (g_get_application_name ());
 
 	if (application != NULL)
@@ -155,7 +325,7 @@ nemo_recent_add_file (NemoFile *file,
 	recent_data.groups = NULL;
 	recent_data.is_private = FALSE;
 
-	gtk_recent_manager_add_full (nemo_recent_get_manager (),
+	gtk_recent_manager_add_full (gtk_recent_manager_get_default (),
 				     uri, &recent_data);
 
 	g_free (recent_data.mime_type);

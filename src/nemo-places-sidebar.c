@@ -62,7 +62,6 @@
 #include "nemo-application.h"
 #include "nemo-bookmark-list.h"
 #include "nemo-places-sidebar.h"
-#include "nemo-mime-actions.h"
 #include "nemo-properties-window.h"
 #include "nemo-window.h"
 #include "nemo-window-slot.h"
@@ -199,7 +198,6 @@ typedef enum {
 	PLACES_MOUNTED_VOLUME,
 	PLACES_BOOKMARK,
 	PLACES_HEADING,
-    PLACES_RECENT_MENU,
 } PlaceType;
 
 typedef enum {
@@ -1092,9 +1090,9 @@ update_places (NemoPlacesSidebar *sidebar)
     }
 
     if (nemo_recent_is_enabled ()) {
-        cat_iter = add_place (sidebar, PLACES_RECENT_MENU, SECTION_COMPUTER,
+        cat_iter = add_place (sidebar, PLACES_BUILT_IN, SECTION_COMPUTER,
                               _("Recently Used"), "document-open-recent-symbolic",
-                              NULL, NULL, NULL, NULL, -1,
+                              NEMO_RECENT_URI, NULL, NULL, NULL, -1,
                               _("Files and folders recently opened in Nemo"), cat_iter);
     }
 
@@ -1968,7 +1966,7 @@ compute_drop_position (GtkTreeView *tree_view,
         goto fail;
 	}
 
-    if (place_type == PLACES_RECENT_MENU || g_strcmp0 (drop_target_uri, "recent:///") == 0) {
+    if (drop_target_uri != NULL && eel_uri_is_recent (drop_target_uri)) {
         goto fail;
     }
 
@@ -2632,8 +2630,6 @@ update_menu_states (NemoPlacesSidebar *sidebar)
         nemo_file_unref (parent);
     }
 
-    set_action_visible (sidebar->bookmark_action_group, NEMO_ACTION_OPEN_IN_NEW_TAB, type != PLACES_RECENT_MENU);
-    set_action_visible (sidebar->bookmark_action_group, NEMO_ACTION_OPEN_ALTERNATE, type != PLACES_RECENT_MENU);
     set_action_visible (sidebar->bookmark_action_group, NEMO_ACTION_ADD_BOOKMARK, (type == PLACES_MOUNTED_VOLUME));
     set_action_visible (sidebar->bookmark_action_group, NEMO_ACTION_SIDEBAR_REMOVE, (type == PLACES_BOOKMARK));
     set_action_visible (sidebar->bookmark_action_group, NEMO_ACTION_RENAME, (type == PLACES_BOOKMARK));
@@ -2787,87 +2783,6 @@ drive_start_from_bookmark_cb (GObject      *source_object,
 }
 
 static void
-open_recent_item (GtkMenuItem *item, NemoPlacesSidebar *sidebar)
-{
-    const char *uri = g_object_get_data (G_OBJECT (item), "recent-uri");
-    NemoWindowSlot *slot = nemo_window_get_active_slot (sidebar->window);
-    NemoFile *file = nemo_file_get_by_uri (uri);
-
-    nemo_mime_activate_file (GTK_WINDOW (sidebar->window), slot, file, NULL,
-                             nemo_event_get_window_open_flags ());
-    nemo_file_unref (file);
-}
-
-static void
-append_recent_group (NemoPlacesSidebar *sidebar, GtkMenuShell *menu, GList *items, gboolean folders)
-{
-    guint count = 0;
-
-    for (GList *l = items; l != NULL && count < 6; l = l->next) {
-        GtkRecentInfo *info = l->data;
-        gboolean directory = g_strcmp0 (gtk_recent_info_get_mime_type (info), "inode/directory") == 0;
-
-        if (directory != folders) {
-            continue;
-        }
-
-        if (count++ == 0) {
-            GtkWidget *heading = gtk_menu_item_new_with_label (folders ? _("Folders") : _("Files"));
-            gtk_widget_set_sensitive (heading, FALSE);
-            gtk_menu_shell_append (menu, heading);
-        }
-
-        GtkWidget *item = gtk_menu_item_new ();
-        GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
-        g_autoptr(GIcon) icon = gtk_recent_info_get_gicon (info);
-        GtkWidget *image = icon != NULL ? gtk_image_new_from_gicon (icon, GTK_ICON_SIZE_MENU)
-                                        : gtk_image_new_from_icon_name ("text-x-generic", GTK_ICON_SIZE_MENU);
-        GtkWidget *label = gtk_label_new (gtk_recent_info_get_display_name (info));
-        gtk_label_set_max_width_chars (GTK_LABEL (label), 40);
-        gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_MIDDLE);
-        gtk_box_pack_start (GTK_BOX (box), image, FALSE, FALSE, 0);
-        gtk_box_pack_start (GTK_BOX (box), label, FALSE, FALSE, 0);
-        gtk_container_add (GTK_CONTAINER (item), box);
-
-        g_autofree char *path = gtk_recent_info_get_uri_display (info);
-        gtk_widget_set_tooltip_text (item, path);
-        g_object_set_data_full (G_OBJECT (item), "recent-uri",
-                                g_strdup (gtk_recent_info_get_uri (info)), g_free);
-        g_signal_connect_object (item, "activate", G_CALLBACK (open_recent_item), sidebar, 0);
-        gtk_menu_shell_append (menu, item);
-    }
-}
-
-static void
-show_recent_menu (NemoPlacesSidebar *sidebar, GtkTreeModel *model, GtkTreeIter *iter)
-{
-    GtkWidget *menu = gtk_menu_new ();
-    GList *items = nemo_recent_get_items ();
-
-    if (items == NULL) {
-        GtkWidget *empty = gtk_menu_item_new_with_label (_("No recent items"));
-        gtk_widget_set_sensitive (empty, FALSE);
-        gtk_menu_shell_append (GTK_MENU_SHELL (menu), empty);
-    } else {
-        append_recent_group (sidebar, GTK_MENU_SHELL (menu), items, TRUE);
-        append_recent_group (sidebar, GTK_MENU_SHELL (menu), items, FALSE);
-        g_list_free_full (items, (GDestroyNotify) gtk_recent_info_unref);
-    }
-
-    GtkTreePath *path = gtk_tree_model_get_path (model, iter);
-    GdkRectangle rect;
-    gtk_tree_view_get_background_area (sidebar->tree_view, path, NULL, &rect);
-    gtk_tree_path_free (path);
-    rect.width = gtk_widget_get_allocated_width (GTK_WIDGET (sidebar->tree_view));
-
-    gtk_menu_attach_to_widget (GTK_MENU (menu), GTK_WIDGET (sidebar), NULL);
-    g_signal_connect (menu, "selection-done", G_CALLBACK (gtk_widget_destroy), NULL);
-    gtk_widget_show_all (menu);
-    gtk_menu_popup_at_rect (GTK_MENU (menu), gtk_tree_view_get_bin_window (sidebar->tree_view),
-                            &rect, GDK_GRAVITY_NORTH_EAST, GDK_GRAVITY_NORTH_WEST, NULL);
-}
-
-static void
 open_selected_bookmark (NemoPlacesSidebar *sidebar,
 			GtkTreeModel	      *model,
 			GtkTreeIter	      *iter,
@@ -2881,14 +2796,7 @@ open_selected_bookmark (NemoPlacesSidebar *sidebar,
 		return;
 	}
 
-    PlaceType type;
-    gtk_tree_model_get (model, iter, PLACES_SIDEBAR_COLUMN_ROW_TYPE, &type,
-                        PLACES_SIDEBAR_COLUMN_URI, &uri, -1);
-
-    if (type == PLACES_RECENT_MENU) {
-        show_recent_menu (sidebar, model, iter);
-        return;
-    }
+	gtk_tree_model_get (model, iter, PLACES_SIDEBAR_COLUMN_URI, &uri, -1);
 
 	if (uri != NULL) {
 		DEBUG ("Activating bookmark %s", uri);

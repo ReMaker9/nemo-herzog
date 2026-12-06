@@ -131,6 +131,11 @@ nemo_private = declare_dependency(
   dependencies: nemo_private_deps,
 )
 
+nemo_test_schemas = gnome.compile_schemas(
+  depend_files: files('org.nemo.gschema.xml'),
+  build_by_default: false,
+)
+
 install_data('org.nemo.gschema.xml',
     install_dir: join_paths(get_option('datadir'), 'glib-2.0', 'schemas')
 )

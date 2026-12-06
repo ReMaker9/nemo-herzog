@@ -1505,9 +1505,11 @@ trash_or_delete_selected_files (NemoView *view)
             return;
         }
 
-		trash_or_delete_files (nemo_view_get_containing_window (view),
-				       selection, TRUE,
-				       view);
+        if (nemo_directory_is_nemo_recent (nemo_view_get_model (view))) {
+            nemo_recent_remove_items (selection);
+        } else {
+            trash_or_delete_files (nemo_view_get_containing_window (view), selection, TRUE, view);
+        }
 		nemo_file_list_free (selection);
 		view->details->selection_was_removed = TRUE;
 	}
@@ -1538,9 +1540,14 @@ action_trash_callback (GtkAction *action,
 static void
 delete_selected_files (NemoView *view)
 {
-        GList *selection;
+	GList *selection;
 	GList *node;
 	GList *locations;
+
+    if (nemo_directory_is_nemo_recent (nemo_view_get_model (view))) {
+        trash_or_delete_selected_files (view);
+        return;
+    }
 
 	selection = nemo_view_get_selection_for_file_transfer (view);
 	if (selection == NULL) {
@@ -10031,10 +10038,12 @@ real_update_menus (NemoView *view)
 
 	action = gtk_action_group_get_action (view->details->dir_action_group,
 					      NEMO_ACTION_DELETE);
+    gboolean nemo_history = nemo_directory_is_nemo_recent (nemo_view_get_model (view));
+    show_separate_delete_command |= nemo_history;
 	gtk_action_set_visible (action, show_separate_delete_command && !selection_contains_favorites);
 
     if (selection_contains_recent) {
-        label = _("Remo_ve from Recent");
+        label = nemo_history ? _("Remo_ve from Recently Used") : _("Remo_ve from Recent");
         tip = _("Remove each selected item from the recently used list");
     } else {
         label = _("_Delete");

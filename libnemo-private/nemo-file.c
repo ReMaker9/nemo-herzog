@@ -8892,7 +8892,9 @@ nemo_file_get_default_sort_type (NemoFile *file,
 
 	if (res) {
         if (is_recent) {
-			retval = NEMO_FILE_SORT_BY_ATIME;
+            /* Icon view supports sorting by modification time. */
+            retval = nemo_directory_is_nemo_recent (file->details->directory)
+                   ? NEMO_FILE_SORT_BY_MTIME : NEMO_FILE_SORT_BY_ATIME;
         } else if (is_download) {
             retval = NEMO_FILE_SORT_BY_MTIME;
 		} else if (is_trash) {
@@ -8919,7 +8921,9 @@ nemo_file_get_default_sort_attribute (NemoFile *file,
 	res = get_attributes_for_default_sort_type (file, &is_recent, &is_download, &is_trash);
 
 	if (res) {
-        if (is_recent || is_download) {
+        if (is_recent && nemo_directory_is_nemo_recent (file->details->directory)) {
+            retval = g_quark_to_string (attribute_date_accessed_q);
+        } else if (is_recent || is_download) {
 			retval = g_quark_to_string (attribute_date_modified_q);
 		} else if (is_trash) {
 			retval = g_quark_to_string (attribute_trashed_on_q);

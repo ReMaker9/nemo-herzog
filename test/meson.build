@@ -51,3 +51,15 @@ test('Scroll views',
     dependencies: [ gtk ],
   )
 )
+
+test('Nemo history',
+  executable('test-nemo-recent',
+    'test-nemo-recent.c',
+    include_directories: [ rootInclude ],
+    dependencies: [ nemo_private ],
+  ),
+  depends: nemo_test_schemas,
+  env: [
+    'GSETTINGS_SCHEMA_DIR=' + join_paths(meson.project_build_root(), 'libnemo-private'),
+  ],
+)

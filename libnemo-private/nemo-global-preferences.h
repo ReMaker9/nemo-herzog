@@ -165,6 +165,7 @@ typedef enum
 
 #define NEMO_PREFERENCES_RECENT_ENABLED "remember-recent-files"
 #define NEMO_PREFERENCES_RECENT_MAX_AGE "recent-files-max-age"
+#define NEMO_PREFERENCES_RECENT_DAYS "recent-days"
 
 #define NEMO_PREFERENCES_SIDEBAR_BOOKMARK_BREAKPOINT "sidebar-bookmark-breakpoint"
 

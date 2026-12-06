@@ -1104,7 +1104,8 @@ nemo_list_model_add_file (NemoListModel *model, NemoFile *file,
 		gtk_tree_model_row_inserted (GTK_TREE_MODEL (model), path, &iter);
 	}
 
-    if (nemo_file_is_directory (file) && model->details->expansion_enabled) {
+    if (nemo_file_is_directory (file) && model->details->expansion_enabled &&
+        !nemo_directory_is_nemo_recent (model->details->view_dir)) {
         guint count;
         gboolean got_count, unreadable;
 
@@ -1253,7 +1254,8 @@ nemo_list_model_file_changed (NemoListModel *model, NemoFile *file,
 
     gtk_tree_model_row_changed (GTK_TREE_MODEL (model), path, &iter);
 
-    if (nemo_file_is_directory (file) && model->details->expansion_enabled) {
+    if (nemo_file_is_directory (file) && model->details->expansion_enabled &&
+        !nemo_directory_is_nemo_recent (model->details->view_dir)) {
         if (update_dummy_row (model, file, g_sequence_get (ptr))) {
             gtk_tree_model_row_has_child_toggled (GTK_TREE_MODEL (model),
                                                   path, &iter);

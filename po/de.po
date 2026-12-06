@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/nemo-places-sidebar.c
+#: src/nemo-places-sidebar.c libnemo-private/nemo-recent.c
 msgid "Recently Used"
 msgstr "Zuletzt verwendet"
 
@@ -20,17 +20,17 @@ msgstr "Zuletzt verwendet"
 msgid "Files and folders recently opened in Nemo"
 msgstr "Zuletzt in Nemo geöffnete Dateien und Ordner"
 
-#: src/nemo-places-sidebar.c
-msgid "Folders"
-msgstr "Ordner"
+#: src/nemo-view.c
+msgid "Remo_ve from Recently Used"
+msgstr "Aus „Zuletzt verwendet“ _entfernen"
 
-#: src/nemo-places-sidebar.c
-msgid "Files"
-msgstr "Dateien"
+#: gresources/nemo-file-management-properties.glade
+msgid "Keep Recently Used items (days)"
+msgstr "Einträge in „Zuletzt verwendet“ aufbewahren (Tage)"
 
-#: src/nemo-places-sidebar.c
-msgid "No recent items"
-msgstr "Noch keine Dateien oder Ordner geöffnet"
+#: gresources/nemo-file-management-properties.glade
+msgid "Only files and folders you open in Nemo are kept. Reducing this period removes older entries from your Nemo history."
+msgstr "Nemo merkt sich nur Dateien und Ordner, die du in Nemo öffnest. Wenn du die Dauer verkürzt, entfernt Nemo ältere Einträge aus deinem Verlauf."
 
 #: gresources/nemo-file-management-properties.glade
 msgid "Select items by typing the start of their names"

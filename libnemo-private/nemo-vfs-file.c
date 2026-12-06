@@ -147,6 +147,10 @@ vfs_file_set_metadata (NemoFile           *file,
 	GFile *location;
 	char *gio_key;
 
+    if (nemo_directory_is_nemo_recent (file->details->directory)) {
+        return;
+    }
+
 	info = g_file_info_new ();
 
 	gio_key = g_strconcat ("metadata::", key, NULL);
@@ -180,6 +184,10 @@ vfs_file_set_metadata_as_list (NemoFile           *file,
 	GFile *location;
 	GFileInfo *info;
 	char *gio_key;
+
+    if (nemo_directory_is_nemo_recent (file->details->directory)) {
+        return;
+    }
 
 	info = g_file_info_new ();
 

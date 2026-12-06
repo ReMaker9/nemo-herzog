@@ -208,6 +208,10 @@ static const char * default_recent_columns_order[] = {
     "name", "size", "type", "date_accessed", NULL
 };
 
+static const char *nemo_recent_columns[] = {
+    "name", "date_accessed", "type", "where", NULL
+};
+
 static const char * default_favorites_visible_columns[] = {
     "name", "size", "date_modified", NULL
 };
@@ -1653,6 +1657,12 @@ sort_column_changed_callback (GtkTreeSortable *sortable,
 
 	file = nemo_view_get_directory_as_file (NEMO_VIEW (view));
 
+    /* History has no GVfs metadata and must not change the next folder's sort. */
+    if (nemo_directory_is_nemo_recent (nemo_view_get_model (NEMO_VIEW (view)))) {
+        nemo_list_view_reveal_selection (NEMO_VIEW (view));
+        return;
+    }
+
 	gtk_tree_sortable_get_sort_column_id (sortable, &sort_column_id, &reversed);
 	sort_attr = nemo_list_model_get_attribute_from_sort_column_id (view->details->model, sort_column_id);
 
@@ -2869,6 +2879,10 @@ get_default_visible_columns (NemoListView *list_view)
         return g_strdupv ((gchar **) default_trash_visible_columns);
     }
 
+    if (nemo_directory_is_nemo_recent (nemo_view_get_model (NEMO_VIEW (list_view)))) {
+        return g_strdupv ((gchar **) nemo_recent_columns);
+    }
+
     if (nemo_file_is_in_recent (file)) {
         return g_strdupv ((gchar **) default_recent_visible_columns);
     }
@@ -2936,6 +2950,10 @@ get_default_column_order (NemoListView *list_view)
 
     if (nemo_file_is_in_trash (file)) {
         return g_strdupv ((gchar **) default_trash_columns_order);
+    }
+
+    if (nemo_directory_is_nemo_recent (nemo_view_get_model (NEMO_VIEW (list_view)))) {
+        return g_strdupv ((gchar **) nemo_recent_columns);
     }
 
     if (nemo_file_is_in_recent (file)) {
@@ -3021,15 +3039,15 @@ set_sort_order_from_metadata_and_preferences (NemoListView *list_view)
 
 	file = nemo_view_get_directory_as_file (NEMO_VIEW (list_view));
 
-        if (nemo_global_preferences_get_ignore_view_metadata ())
-                sort_attribute = g_strdup (nemo_window_get_ignore_meta_sort_column (nemo_view_get_nemo_window (NEMO_VIEW (list_view))));
-        else if (nemo_file_is_in_search (file)) {
-            sort_attribute = g_settings_get_string (nemo_search_preferences, NEMO_PREFERENCES_SEARCH_SORT_COLUMN);
-        } else {
-            sort_attribute = nemo_file_get_metadata (file,
-                                                     NEMO_METADATA_KEY_LIST_VIEW_SORT_COLUMN,
-                                                     NULL);
-        }
+    gboolean use_window_sort = nemo_global_preferences_get_ignore_view_metadata () &&
+                               !nemo_directory_is_nemo_recent (nemo_view_get_model (NEMO_VIEW (list_view)));
+    if (use_window_sort) {
+        sort_attribute = g_strdup (nemo_window_get_ignore_meta_sort_column (nemo_view_get_nemo_window (NEMO_VIEW (list_view))));
+    } else if (nemo_file_is_in_search (file)) {
+        sort_attribute = g_settings_get_string (nemo_search_preferences, NEMO_PREFERENCES_SEARCH_SORT_COLUMN);
+    } else {
+        sort_attribute = nemo_file_get_metadata (file, NEMO_METADATA_KEY_LIST_VIEW_SORT_COLUMN, NULL);
+    }
 	sort_column_id = nemo_list_model_get_sort_column_id_from_attribute (list_view->details->model,
 									  g_quark_from_string (sort_attribute));
 	g_free (sort_attribute);
@@ -3042,7 +3060,7 @@ set_sort_order_from_metadata_and_preferences (NemoListView *list_view)
 									 g_quark_from_string (default_sort_order));
 	}
 
-    if (nemo_global_preferences_get_ignore_view_metadata ()) {
+    if (use_window_sort) {
         gint dir = nemo_window_get_ignore_meta_sort_direction (nemo_view_get_nemo_window (NEMO_VIEW (list_view)));
         sort_reversed = dir > SORT_NULL ? dir == SORT_DESCENDING : default_sort_reversed;
     } else if (nemo_file_is_in_search (file)) {
@@ -4544,7 +4562,7 @@ nemo_list_view_supports_uri (const char *uri,
 	if (g_str_has_prefix (uri, "trash:")) {
 		return TRUE;
 	}
-    if (g_str_has_prefix (uri, "recent:")) {
+    if (eel_uri_is_recent (uri)) {
         return TRUE;
     }
     if (g_str_has_prefix (uri, "favorites:")) {

@@ -217,6 +217,7 @@ gboolean           nemo_directory_is_local                 (NemoDirectory       
 
 gboolean           nemo_directory_is_in_trash              (NemoDirectory         *directory);
 gboolean           nemo_directory_is_in_recent             (NemoDirectory         *directory);
+gboolean           nemo_directory_is_nemo_recent           (NemoDirectory         *directory);
 gboolean           nemo_directory_is_in_favorites          (NemoDirectory         *directory);
 gboolean           nemo_directory_is_in_admin              (NemoDirectory         *directory);
 gboolean           nemo_directory_is_in_search             (NemoDirectory         *directory);

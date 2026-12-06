@@ -542,7 +542,15 @@ nemo_directory_is_in_recent (NemoDirectory *directory)
        return FALSE;
    }
 
-   return g_file_has_uri_scheme (directory->details->location, "recent");
+   return g_file_has_uri_scheme (directory->details->location, "recent") ||
+          nemo_directory_is_nemo_recent (directory);
+}
+
+gboolean
+nemo_directory_is_nemo_recent (NemoDirectory *directory)
+{
+    return directory != NULL && directory->details->location != NULL &&
+           g_file_has_uri_scheme (directory->details->location, NEMO_RECENT_SCHEME);
 }
 
 gboolean

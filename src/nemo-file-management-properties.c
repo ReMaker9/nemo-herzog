@@ -1129,6 +1129,8 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
                             "sensitive", G_BINDING_SYNC_CREATE);
     g_signal_connect (W ("choose_scroll_levels"), "clicked", G_CALLBACK (choose_scroll_levels), builder);
     bind_builder_bool (builder, nemo_preferences, "type_to_select", NEMO_PREFERENCES_TYPE_TO_SELECT);
+    g_settings_bind (nemo_preferences, NEMO_PREFERENCES_RECENT_DAYS,
+                     W ("recent_days"), "value", G_SETTINGS_BIND_DEFAULT);
     g_settings_bind (nemo_preferences, NEMO_PREFERENCES_TYPE_TO_SELECT_TIMEOUT,
                      W ("type_to_select_timeout"), "value", G_SETTINGS_BIND_DEFAULT);
     g_object_bind_property (W ("type_to_select"), "active", W ("type_to_select_options"),

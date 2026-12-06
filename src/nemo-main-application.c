@@ -50,6 +50,7 @@
 #include <libnemo-private/nemo-file-utilities.h>
 #include <libnemo-private/nemo-file-operations.h>
 #include <libnemo-private/nemo-global-preferences.h>
+#include <libnemo-private/nemo-recent.h>
 #include <libnemo-private/nemo-lib-self-check-functions.h>
 #include <libnemo-private/nemo-module.h>
 #include <libnemo-private/nemo-signaller.h>
@@ -1154,6 +1155,7 @@ nemo_main_application_continue_startup (NemoApplication *app)
      */
 
     nemo_application_check_required_directory (app, nemo_get_user_directory ());
+    nemo_recent_init ();
 
 	/* register views */
 	nemo_icon_view_register ();
