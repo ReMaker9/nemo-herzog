@@ -968,6 +968,19 @@ choose_scroll_levels (GtkButton *button, GtkBuilder *builder)
     gtk_widget_show_all (dialog);
 }
 
+static gboolean
+has_saved_viewers (GValue *value, GVariant *viewers, gpointer user_data)
+{
+    g_value_set_boolean (value, g_variant_n_children (viewers) > 0);
+    return TRUE;
+}
+
+static void
+reset_saved_viewers (GtkButton *button, gpointer user_data)
+{
+    g_settings_reset (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS);
+}
+
 static  void
 nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
                                               GtkWindow   *window,
@@ -1144,6 +1157,10 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
 			    (const char **) executable_text_components,
 			    NEMO_PREFERENCES_EXECUTABLE_TEXT_ACTIVATION,
 			    (const char **) executable_text_values);
+    g_settings_bind_with_mapping (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS,
+                                  W ("scripts_reset_viewers"), "sensitive", G_SETTINGS_BIND_GET,
+                                  has_saved_viewers, NULL, NULL, NULL);
+    g_signal_connect (W ("scripts_reset_viewers"), "clicked", G_CALLBACK (reset_saved_viewers), NULL);
 
 	bind_builder_uint_enum (builder, nemo_preferences,
 				NEMO_FILE_MANAGEMENT_PROPERTIES_THUMBNAIL_LIMIT_WIDGET,

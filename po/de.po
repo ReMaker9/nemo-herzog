@@ -67,3 +67,19 @@ msgstr "Wähle mindestens eine Größe. Ein Klick auf die Ansicht schaltet alle 
 #: src/nemo-file-management-properties.c
 msgid "_Apply"
 msgstr "Ü_bernehmen"
+
+#: src/nemo-mime-actions.c
+msgid "Display _with"
+msgstr "Anzeigen _mit"
+
+#: src/nemo-mime-actions.c
+msgid "_Always open files of this type this way"
+msgstr "Dateien dieses Typs _immer so öffnen"
+
+#: src/nemo-mime-actions.c
+msgid "Only applies to Display. Nemo will use this application without asking again."
+msgstr "Gilt nur für „Anzeigen“. Nemo öffnet Dateien dieses Typs künftig ohne Nachfrage mit diesem Programm."
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Forget saved viewer choices"
+msgstr "Gespeicherte Programmauswahl zurücksetzen"

@@ -68,6 +68,12 @@ then files, in view order. For example, type "ku" to select the folder
 350 ms the next key starts a new prefix. Preferences > Behavior lets you
 change the delay or switch back to filtering as you type.
 
+When Nemo asks how to open an executable text file, choose an application
+under "Display with" and click Display. Select "Always open files of this
+type this way" to skip the question for that file type in Nemo. Run and
+Run in Terminal always ignore this checkbox. To clear all saved choices,
+go to Preferences > Behavior > Executable Text Files.
+
 In rename mode:
 
 Escape - Cancel rename

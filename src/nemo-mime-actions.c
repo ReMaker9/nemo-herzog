@@ -33,6 +33,7 @@
 #include <eel/eel-glib-extensions.h>
 #include <eel/eel-stock-dialogs.h>
 #include <eel/eel-string.h>
+#include <gio/gdesktopappinfo.h>
 #include <glib/gi18n.h>
 #include <glib/gstdio.h>
 #include <string.h>
@@ -72,6 +73,7 @@ typedef enum {
 typedef struct {
 	NemoFile *file;
 	char *uri;
+	GAppInfo *application;
 } LaunchLocation;
 
 typedef struct {
@@ -131,6 +133,7 @@ launch_location_free (LaunchLocation *location)
 {
 	nemo_file_unref (location->file);
 	g_free (location->uri);
+	g_clear_object (&location->application);
 	g_free (location);
 }
 
@@ -162,7 +165,7 @@ static LaunchLocation *
 launch_location_from_file (NemoFile *file)
 {
 	LaunchLocation *location;
-	location = g_new (LaunchLocation, 1);
+	location = g_new0 (LaunchLocation, 1);
 	location->file = nemo_file_ref (file);
 	location->uri = nemo_file_get_uri (file);
 
@@ -691,34 +694,47 @@ out:
 	g_free (detail);
 }
 
-static ActivationAction
-get_executable_text_file_action (GtkWindow *parent_window, NemoFile *file)
+static void
+remember_text_viewer (const char *mime_type, GAppInfo *application)
 {
+	const char *id = g_app_info_get_id (application);
+	g_autoptr(GVariant) viewers = NULL;
+	GVariantDict dict;
+
+	if (id == NULL) {
+		return;
+	}
+
+	viewers = g_settings_get_value (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS);
+	g_variant_dict_init (&dict, viewers);
+	g_variant_dict_insert (&dict, mime_type, "s", id);
+	g_settings_set_value (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS,
+	                      g_variant_dict_end (&dict));
+}
+
+static ActivationAction
+get_executable_text_file_action (GtkWindow *parent_window, LaunchLocation *location)
+{
+	NemoFile *file = location->file;
+	g_autofree char *mime_type = nemo_file_get_mime_type (file);
+	g_autoptr(GVariant) viewers = g_settings_get_value (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS);
+	const char *id;
 	GtkDialog *dialog;
+	GtkWidget *area, *row, *label, *chooser, *remember;
 	char *file_name;
 	char *prompt;
 	char *detail;
-	int preferences_value;
 	int response;
 
 	g_assert (nemo_file_contains_text (file));
 
-	preferences_value = g_settings_get_enum	(nemo_preferences,
-						 NEMO_PREFERENCES_EXECUTABLE_TEXT_ACTIVATION);
-	switch (preferences_value) {
-	case NEMO_EXECUTABLE_TEXT_LAUNCH:
-		return ACTIVATION_ACTION_LAUNCH;
-	case NEMO_EXECUTABLE_TEXT_DISPLAY:
-		return ACTIVATION_ACTION_OPEN_IN_APPLICATION;
-	case NEMO_EXECUTABLE_TEXT_ASK:
-		break;
-	default:
-		/* Complain non-fatally, since preference data can't be trusted */
-		g_warning ("Unknown value %d for NEMO_PREFERENCES_EXECUTABLE_TEXT_ACTIVATION",
-			   preferences_value);
-
+	/* Ask again if the saved viewer is no longer installed. */
+	if (g_variant_lookup (viewers, mime_type, "&s", &id)) {
+		location->application = G_APP_INFO (g_desktop_app_info_new (id));
+		if (location->application != NULL) {
+			return ACTIVATION_ACTION_OPEN_IN_APPLICATION;
+		}
 	}
-
 
 	file_name = nemo_file_get_display_name (file);
 	prompt = g_strdup_printf (_("Do you want to run \"%s\", or display its contents?"),
@@ -735,12 +751,36 @@ get_executable_text_file_action (GtkWindow *parent_window, NemoFile *file)
 	gtk_dialog_add_button (dialog, GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL);
 	gtk_dialog_add_button (dialog, _("_Run"), RESPONSE_RUN);
 	gtk_dialog_set_default_response (dialog, GTK_RESPONSE_CANCEL);
+
+	area = gtk_message_dialog_get_message_area (GTK_MESSAGE_DIALOG (dialog));
+	row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
+	label = gtk_label_new_with_mnemonic (_("Display _with"));
+	chooser = gtk_app_chooser_button_new (mime_type);
+	gtk_app_chooser_button_set_show_default_item (GTK_APP_CHOOSER_BUTTON (chooser), TRUE);
+	gtk_app_chooser_button_set_show_dialog_item (GTK_APP_CHOOSER_BUTTON (chooser), TRUE);
+	gtk_label_set_mnemonic_widget (GTK_LABEL (label), chooser);
+	gtk_box_pack_start (GTK_BOX (row), label, FALSE, FALSE, 0);
+	gtk_box_pack_start (GTK_BOX (row), chooser, TRUE, TRUE, 0);
+	gtk_box_pack_start (GTK_BOX (area), row, FALSE, FALSE, 0);
+
+	remember = gtk_check_button_new_with_mnemonic (_("_Always open files of this type this way"));
+	gtk_widget_set_tooltip_text (remember, _("Only applies to Display. Nemo will use this application without asking again."));
+	gtk_box_pack_start (GTK_BOX (area), remember, FALSE, FALSE, 0);
+	gtk_widget_show_all (row);
+	gtk_widget_show (remember);
 	gtk_widget_show (GTK_WIDGET (dialog));
 
 	g_free (prompt);
 	g_free (detail);
 
 	response = gtk_dialog_run (dialog);
+	if (response == RESPONSE_DISPLAY) {
+		location->application = gtk_app_chooser_get_app_info (GTK_APP_CHOOSER (chooser));
+		if (location->application != NULL &&
+		    gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (remember))) {
+			remember_text_viewer (mime_type, location->application);
+		}
+	}
 	gtk_widget_destroy (GTK_WIDGET (dialog));
 
 	switch (response) {
@@ -866,24 +906,12 @@ list_to_parameters_foreach (GAppInfo *application,
 }
 
 
-/**
- * make_activation_parameters
- *
- * Construct a list of ApplicationLaunchParameters from a list of NemoFiles,
- * where files that have the same default application are put into the same
- * launch parameter, and others are put into the unhandled_files list.
- *
- * @files: Files to use for construction.
- * @unhandled_files: Files without any default application will be put here.
- *
- * Return value: Newly allocated list of ApplicationLaunchParameters.
- **/
+/* Group launch locations by the chosen or default application. */
 static GList *
-make_activation_parameters (GList *uris,
+make_activation_parameters (GList *locations,
 			    GList **unhandled_uris)
 {
 	GList *ret, *l, *app_uris;
-	NemoFile *file;
 	GAppInfo *app, *old_app;
 	GHashTable *app_table;
 	char *uri;
@@ -897,11 +925,12 @@ make_activation_parameters (GList *uris,
 		 (GDestroyNotify) g_object_unref,
 		 (GDestroyNotify) g_list_free);
 
-	for (l = uris; l != NULL; l = l->next) {
-		uri = l->data;
-		file = nemo_file_get_by_uri (uri);
+	for (l = locations; l != NULL; l = l->next) {
+		LaunchLocation *location = l->data;
 
-		app = nemo_mime_get_default_application_for_file (file);
+		uri = location->uri;
+		app = location->application != NULL ? g_object_ref (location->application) :
+		      nemo_mime_get_default_application_for_file (location->file);
 		if (app != NULL) {
 			app_uris = NULL;
 
@@ -922,7 +951,6 @@ make_activation_parameters (GList *uris,
 		} else {
 			*unhandled_uris = g_list_prepend (*unhandled_uris, uri);
 		}
-		nemo_file_unref (file);
 	}
 
 	g_hash_table_foreach (app_table,
@@ -1559,7 +1587,7 @@ activate_files (ActivateParameters *parameters)
 	GList *launch_desktop_files;
 	GList *launch_files;
 	GList *launch_in_terminal_files;
-	GList *open_in_app_uris;
+	GList *open_in_app_locations;
 	GList *open_in_app_parameters;
 	GList *unhandled_open_in_app_uris;
 	ApplicationLaunchParameters *one_parameters;
@@ -1584,7 +1612,7 @@ activate_files (ActivateParameters *parameters)
 	launch_files = NULL;
 	launch_in_terminal_files = NULL;
     launch_location_is_desktop = FALSE;
-	open_in_app_uris = NULL;
+	open_in_app_locations = NULL;
 	open_in_view_files = NULL;
 
     window = NULL;
@@ -1609,7 +1637,7 @@ activate_files (ActivateParameters *parameters)
 			 * dangerous & unexpected to launch these.
 			 */
 			pause_activation_timed_cancel (parameters);
-			action = get_executable_text_file_action (parameters->parent_window, file);
+			action = get_executable_text_file_action (parameters->parent_window, location);
 			unpause_activation_timed_cancel (parameters);
 		}
 
@@ -1627,7 +1655,7 @@ activate_files (ActivateParameters *parameters)
 			open_in_view_files = g_list_prepend (open_in_view_files, file);
 			break;
 		case ACTIVATION_ACTION_OPEN_IN_APPLICATION :
-			open_in_app_uris = g_list_prepend (open_in_app_uris, location->uri);
+			open_in_app_locations = g_list_prepend (open_in_app_locations, location);
 			break;
 		case ACTIVATION_ACTION_DO_NOTHING :
 			break;
@@ -1758,19 +1786,19 @@ activate_files (ActivateParameters *parameters)
 	open_in_app_parameters = NULL;
 	unhandled_open_in_app_uris = NULL;
 
-	if (open_in_app_uris != NULL) {
-		open_in_app_uris = g_list_reverse (open_in_app_uris);
+	if (open_in_app_locations != NULL) {
+		open_in_app_locations = g_list_reverse (open_in_app_locations);
 
 		open_in_app_parameters = make_activation_parameters
-			(open_in_app_uris, &unhandled_open_in_app_uris);
+			(open_in_app_locations, &unhandled_open_in_app_uris);
 	}
 
 	num_apps = g_list_length (open_in_app_parameters);
 	num_unhandled = g_list_length (unhandled_open_in_app_uris);
-	num_files = g_list_length (open_in_app_uris);
+	num_files = g_list_length (open_in_app_locations);
 	open_files = TRUE;
 
-	if (open_in_app_uris != NULL &&
+	if (open_in_app_locations != NULL &&
 	    (!parameters->user_confirmation ||
 	     num_files + num_unhandled > SILENT_OPEN_LIMIT) &&
 	     num_apps > 1) {
@@ -1835,7 +1863,7 @@ activate_files (ActivateParameters *parameters)
 	g_list_free (launch_files);
 	g_list_free (launch_in_terminal_files);
 	g_list_free (open_in_view_files);
-	g_list_free (open_in_app_uris);
+	g_list_free (open_in_app_locations);
 	g_list_free (open_in_app_parameters);
 	g_list_free (unhandled_open_in_app_uris);
 

@@ -92,6 +92,7 @@ typedef enum
 
 /* Activating executable text files */
 #define NEMO_PREFERENCES_EXECUTABLE_TEXT_ACTIVATION		"executable-text-activation"
+#define NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS        "executable-text-viewers"
 
 /* Image viewers to pass nemo view sort order to */
 #define NEMO_PREFERENCES_IMAGE_VIEWERS_WITH_EXTERNAL_SORT "image-viewers-with-external-sort"

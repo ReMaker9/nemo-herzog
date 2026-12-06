@@ -250,6 +250,11 @@
       <summary>What to do with executable text files when activated</summary>
       <description>What to do with executable text files when they are activated (single or double clicked). Possible values are "launch" to launch them as programs, "ask" to ask what to do via a dialog, and "display" to display them as text files.</description>
     </key>
+    <key name="executable-text-viewers" type="a{sv}">
+      <default>{}</default>
+      <summary>Remembered applications for executable text files</summary>
+      <description>Maps MIME types to desktop application IDs chosen for displaying executable text files when Nemo would otherwise ask.</description>
+    </key>
     <key name="image-viewers-with-external-sort" type="as">
       <default>['xviewer','feh','sxiv']</default>
       <summary>Image viewer executables to pass sort order to</summary>
