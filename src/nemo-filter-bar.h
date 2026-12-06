@@ -30,6 +30,7 @@ const char *nemo_filter_bar_get_text               (NemoFilterBar *bar);
 void        nemo_filter_bar_set_text               (NemoFilterBar *bar,
                                                     const char    *text);
 gboolean    nemo_filter_bar_has_preedit            (NemoFilterBar *bar);
+gboolean    nemo_filter_bar_is_navigation_key      (guint          keyval);
 gboolean    nemo_filter_bar_filter_key_event       (NemoFilterBar *bar,
                                                     GdkEventKey   *event);
 void        nemo_filter_bar_set_client_widget      (NemoFilterBar *bar,

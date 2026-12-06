@@ -6329,13 +6329,14 @@ nemo_icon_container_select_all (NemoIconContainer *container)
 /**
  * nemo_icon_container_select_first:
  * @container: An icon container widget.
+ * @search: Optional prefix search in display order.
  *
- * Selects the first icon in display order, unselecting any others.
+ * Selects the first icon or the requested prefix match, unselecting any others.
  * The icon list is resorted first if pending changes (such as
  * a filtered add) left it out of order.
  **/
 void
-nemo_icon_container_select_first (NemoIconContainer *container)
+nemo_icon_container_select_first (NemoIconContainer *container, NemoTypeahead *search)
 {
     NemoIcon *icon;
 
@@ -6351,6 +6352,23 @@ nemo_icon_container_select_first (NemoIconContainer *container)
     }
 
     icon = container->details->icons->data;
+    if (search != NULL) {
+        guint position = 0;
+        for (GList *l = container->details->icons; l != NULL; l = l->next) {
+            NemoFile *file = NEMO_FILE (((NemoIcon *) l->data)->data);
+            g_autofree char *name = nemo_file_get_display_name (file);
+            if (nemo_typeahead_add (search, name, nemo_file_is_directory (file), position++)) {
+                break;
+            }
+        }
+
+        gint match = nemo_typeahead_get_position (search);
+        if (match < 0) {
+            return;
+        }
+        icon = g_list_nth_data (container->details->icons, match);
+        nemo_icon_container_reveal (container, icon->data);
+    }
 
     /* Drop any stale keyboard focus from the previous selection so arrow-key
      * navigation starts from this new selection. */

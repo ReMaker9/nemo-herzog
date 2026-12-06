@@ -54,7 +54,12 @@ Alt Down - enter directory / activate selection
 Shift-F10 bring up context menu for selection, or the directory context menu if nothing is selected
 Ctrl-F10 bring up context menu for directory
 
-Other key presses are used for typeahead search
+In icon, compact and list views, type the start of a name to select it.
+Matching ignores case. Repeat the prefix to cycle through matching folders,
+then files, in view order. For example, type "ku" to select the folder
+"Kunden" and "ku" again to select the file "Kundenxy". After a pause of
+350 ms the next key starts a new prefix. Preferences > Behavior lets you
+change the delay or switch back to filtering as you type.
 
 In rename mode:
 

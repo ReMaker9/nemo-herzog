@@ -35,3 +35,11 @@ test('Content Search test',
   ),
   args: []
 )
+
+test('Typeahead',
+  executable('test-nemo-typeahead',
+    'test-nemo-typeahead.c',
+    include_directories: [ rootInclude ],
+    dependencies: [ nemo_private ],
+  )
+)

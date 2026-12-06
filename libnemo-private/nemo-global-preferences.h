@@ -84,6 +84,9 @@ typedef enum
 /* Single/Double click preference  */
 #define NEMO_PREFERENCES_CLICK_POLICY			"click-policy"
 
+#define NEMO_PREFERENCES_TYPE_TO_SELECT "type-to-select"
+#define NEMO_PREFERENCES_TYPE_TO_SELECT_TIMEOUT "type-to-select-timeout"
+
 /* Quick renames with two single clicks and pause in-between*/
 #define NEMO_PREFERENCES_CLICK_TO_RENAME "quick-renames-with-pause-in-between"
 

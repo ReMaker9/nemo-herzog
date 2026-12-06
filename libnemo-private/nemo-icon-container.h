@@ -29,6 +29,7 @@
 #include <eel/eel-canvas.h>
 #include <libnemo-private/nemo-icon-info.h>
 #include <libnemo-private/nemo-icon.h>
+#include <libnemo-private/nemo-typeahead.h>
 
 #define NEMO_TYPE_ICON_CONTAINER nemo_icon_container_get_type()
 #define NEMO_ICON_CONTAINER(obj) \
@@ -302,7 +303,8 @@ void              nemo_icon_container_set_highlighted_for_clipboard (NemoIconCon
 /* operations on all icons */
 void              nemo_icon_container_unselect_all                  (NemoIconContainer  *view);
 void              nemo_icon_container_select_all                    (NemoIconContainer  *view);
-void              nemo_icon_container_select_first                  (NemoIconContainer  *container);
+void              nemo_icon_container_select_first                  (NemoIconContainer  *container,
+                                                                     NemoTypeahead      *search);
 
 
 /* operations on the selection */

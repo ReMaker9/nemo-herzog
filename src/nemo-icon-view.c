@@ -2389,13 +2389,13 @@ nemo_icon_view_update_filter_text (NemoView   *view,
 }
 
 static void
-nemo_icon_view_select_first (NemoView *view)
+nemo_icon_view_select_first (NemoView *view, NemoTypeahead *search)
 {
     NemoIconContainer *container;
 
     container = nemo_icon_view_get_icon_container (NEMO_ICON_VIEW (view));
     if (container != NULL) {
-        nemo_icon_container_select_first (container);
+        nemo_icon_container_select_first (container, search);
     }
 }
 

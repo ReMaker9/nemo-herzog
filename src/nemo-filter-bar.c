@@ -85,8 +85,8 @@ update_entry (NemoFilterBar *bar)
     nemo_filter_bar_update_cursor_location (bar);
 }
 
-static gboolean
-is_navigation_key (guint keyval)
+gboolean
+nemo_filter_bar_is_navigation_key (guint keyval)
 {
     switch (keyval) {
         case GDK_KEY_Up:
@@ -299,7 +299,7 @@ nemo_filter_bar_filter_key_event (NemoFilterBar *bar, GdkEventKey *event)
 
     /* Async input methods hold each key for a round trip, so navigation
      * keys skip it unless a preedit needs them. */
-    if (!nemo_filter_bar_has_preedit (bar) && is_navigation_key (event->keyval)) {
+    if (!nemo_filter_bar_has_preedit (bar) && nemo_filter_bar_is_navigation_key (event->keyval)) {
         return FALSE;
     }
 

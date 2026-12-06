@@ -274,7 +274,7 @@ get_default_sort_order (NemoFile *file, gboolean *reversed)
 }
 
 static void nemo_list_view_update_filter_text (NemoView *view, const char *filter_text);
-static void nemo_list_view_select_first        (NemoView *view);
+static void nemo_list_view_select_first        (NemoView *view, NemoTypeahead *search);
 
 static void
 tooltip_prefs_changed_callback (NemoListView *view)
@@ -4615,7 +4615,7 @@ nemo_list_view_update_filter_text (NemoView   *view,
 }
 
 static void
-nemo_list_view_select_first (NemoView *view)
+nemo_list_view_select_first (NemoView *view, NemoTypeahead *search)
 {
     NemoListView *list_view = NEMO_LIST_VIEW (view);
     GtkTreeModel *model = GTK_TREE_MODEL (list_view->details->model);
@@ -4624,6 +4624,28 @@ nemo_list_view_select_first (NemoView *view)
 
     if (!gtk_tree_model_get_iter_first (model, &iter)) {
         return;
+    }
+
+    if (search != NULL) {
+        guint position = 0;
+        do {
+            NemoFile *file;
+            gtk_tree_model_get (model, &iter, NEMO_LIST_MODEL_FILE_COLUMN, &file, -1);
+            if (file != NULL) {
+                g_autofree char *name = nemo_file_get_display_name (file);
+                gboolean found = nemo_typeahead_add (search, name, nemo_file_is_directory (file), position);
+                nemo_file_unref (file);
+                if (found) {
+                    break;
+                }
+            }
+            position++;
+        } while (gtk_tree_model_iter_next (model, &iter));
+
+        gint match = nemo_typeahead_get_position (search);
+        if (match < 0 || !gtk_tree_model_iter_nth_child (model, &iter, NULL, match)) {
+            return;
+        }
     }
 
     path = gtk_tree_model_get_path (model, &iter);

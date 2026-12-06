@@ -321,6 +321,9 @@ struct NemoViewDetails
 
     char *detail_string;
 
+    char *typeahead_text;
+    gint64 typeahead_time;
+
     /* Type-to-filter */
     gchar *filter_text;
     gchar *filter_text_stripped;
@@ -3068,6 +3071,7 @@ nemo_view_finalize (GObject *object)
     g_clear_pointer (&view->details->load_timer, g_timer_destroy);
 
     g_clear_pointer (&view->details->detail_string, g_free);
+    g_clear_pointer (&view->details->typeahead_text, g_free);
 
     reset_filter_state (view);
     g_clear_weak_pointer (&view->details->filter_key_widget);
@@ -10596,6 +10600,8 @@ load_directory (NemoView *view,
 
 	nemo_view_stop_loading (view);
 
+    g_clear_pointer (&view->details->typeahead_text, g_free);
+
     /* Clear any active filter when navigating to a new directory */
     view->details->filter_navigation_blocked = FALSE;
 
@@ -11050,7 +11056,7 @@ apply_filter_debounce_cb (gpointer data)
     nemo_view_apply_filter (view);
 
     if (view->details->filter_active) {
-        NEMO_VIEW_CLASS (G_OBJECT_GET_CLASS (view))->select_first (view);
+        NEMO_VIEW_CLASS (G_OBJECT_GET_CLASS (view))->select_first (view, NULL);
     }
 
     /* Re-emit so the slot can update the "no matching files" indicator
@@ -11159,6 +11165,26 @@ is_whitespace (const gchar *text)
 }
 
 static void
+select_by_typing (NemoView *view, const char *text)
+{
+    NemoViewDetails *details = view->details;
+    gint64 now = g_get_monotonic_time ();
+    guint timeout = g_settings_get_uint (nemo_preferences, NEMO_PREFERENCES_TYPE_TO_SELECT_TIMEOUT);
+    g_autofree char *previous = g_steal_pointer (&details->typeahead_text);
+
+    if (previous != NULL && now - details->typeahead_time < timeout * G_TIME_SPAN_MILLISECOND) {
+        details->typeahead_text = g_strconcat (previous, text, NULL);
+    } else {
+        details->typeahead_text = g_strdup (text);
+    }
+    details->typeahead_time = now;
+
+    NemoTypeahead *search = nemo_typeahead_new (details->typeahead_text);
+    NEMO_VIEW_GET_CLASS (view)->select_first (view, search);
+    nemo_typeahead_free (search);
+}
+
+static void
 filter_bar_commit_cb (NemoFilterBar *bar,
                       const gchar   *text,
                       NemoView      *view)
@@ -11175,6 +11201,12 @@ filter_bar_commit_cb (NemoFilterBar *bar,
         return;
     }
 
+    if (!view->details->filter_active &&
+        g_settings_get_boolean (nemo_preferences, NEMO_PREFERENCES_TYPE_TO_SELECT)) {
+        select_by_typing (view, text);
+        return;
+    }
+
     new_text = g_strconcat (view->details->filter_text != NULL ? view->details->filter_text : "",
                             text, NULL);
     nemo_view_set_filter_text (view, new_text);
@@ -11187,6 +11219,10 @@ filter_key_widget_focus_change_cb (GtkWidget     *widget,
                                    NemoView      *view)
 {
     NemoFilterBar *bar = get_filter_bar (view);
+
+    if (!event->in) {
+        g_clear_pointer (&view->details->typeahead_text, g_free);
+    }
 
     if (bar != NULL) {
         nemo_filter_bar_set_im_focus (bar, event->in);
@@ -11228,6 +11264,9 @@ filter_key_widget_key_press_cb (GtkWidget   *widget,
     NemoFilterBar *bar = get_filter_bar (view);
 
     if (bar == NULL || !filter_allowed (view) || !nemo_filter_bar_has_preedit (bar)) {
+        if (nemo_filter_bar_is_navigation_key (event->keyval)) {
+            g_clear_pointer (&view->details->typeahead_text, g_free);
+        }
         return FALSE;
     }
 
@@ -11453,7 +11492,7 @@ real_update_filter_text (NemoView *view, const char *filter_text)
 }
 
 static void
-real_select_first (NemoView *view)
+real_select_first (NemoView *view, NemoTypeahead *search)
 {
 }
 

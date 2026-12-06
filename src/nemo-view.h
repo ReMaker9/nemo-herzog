@@ -318,7 +318,7 @@ struct NemoViewClass {
 	void    (* update_filter_text)             (NemoView *view,
 						   const char  *filter_text);
 
-	void    (* select_first)                   (NemoView *view);
+	void    (* select_first)                   (NemoView *view, NemoTypeahead *search);
 
         /* Signals used only for keybindings */
         gboolean (* trash)                         (NemoView *view);
