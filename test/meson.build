@@ -85,3 +85,12 @@ test('Grouping',
     c_args: nemo_definitions,
   )
 )
+
+test('Network',
+  executable('test-nemo-network',
+    'test-nemo-network.c',
+    include_directories: [ rootInclude ],
+    dependencies: [ nemo_private ],
+  ),
+  env: ['GSETTINGS_BACKEND=memory', 'GIO_USE_VFS=local'],
+)

@@ -28,6 +28,7 @@
 #include <string.h>
 #include <eel/eel-stock-dialogs.h>
 #include <glib/gi18n.h>
+#include <libnemo-private/nemo-mount-operation.h>
 #include <gio/gio.h>
 #include <gtk/gtk.h>
 
@@ -115,6 +116,9 @@ static struct MethodInfo methods[] = {
 	{ "dav",  SHOW_PORT | SHOW_USER, 80 },
 	/* FIXME: hrm, shouldn't it work? */
 	{ "davs", SHOW_PORT | SHOW_USER, 443 },
+    { "ftps", SHOW_PORT | SHOW_USER, 21 },
+    { "ftpis", SHOW_PORT | SHOW_USER, 990 },
+    { "nfs",  SHOW_PORT, 2049 },
 };
 
 /* To get around non constant gettext strings */
@@ -122,7 +126,13 @@ static const char*
 get_method_description (struct MethodInfo *meth)
 {
 	if (strcmp (meth->scheme, "sftp") == 0) {
-		return _("SSH");
+        return _("SFTP over SSH");
+    } else if (strcmp (meth->scheme, "ftps") == 0) {
+        return _("FTP with explicit TLS");
+    } else if (strcmp (meth->scheme, "ftpis") == 0) {
+        return _("FTP with implicit TLS");
+    } else if (strcmp (meth->scheme, "nfs") == 0) {
+        return _("NFS");
 	} else if (strcmp (meth->scheme, "ftp") == 0) {
 		if (meth->flags & IS_ANONYMOUS) {
 			return _("Public FTP");
@@ -556,7 +566,7 @@ connect_dialog_connect_to_server (NemoConnectServerDialog *dialog)
 	}
 
 	/* username */
-	if (!user) {
+	if (!user && (meth->flags & SHOW_USER)) {
 		t = gtk_editable_get_chars (GTK_EDITABLE (dialog->details->user_entry), 0, -1);
 		user = g_uri_escape_string (t, G_URI_RESERVED_CHARS_ALLOWED_IN_USERINFO, FALSE);
 		g_free (t);
@@ -616,6 +626,10 @@ connect_dialog_connect_to_server (NemoConnectServerDialog *dialog)
 	location = g_file_new_for_uri (uri);
 	g_free (uri);
 
+    if (!nemo_confirm_plain_ftp (GTK_WINDOW (dialog), location)) {
+        g_object_unref (location);
+        return;
+    }
 	connect_dialog_set_connecting (dialog);
 	connect_dialog_present_uri_async (dialog,
 					  location);

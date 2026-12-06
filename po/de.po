@@ -446,3 +446,438 @@ msgstr "Alle Einträge des aktiven Filters entfernen. Dateien und Ordner bleiben
 #: src/nemo-view.c
 msgid "Remo_ve from History"
 msgstr "Aus _Verlauf entfernen"
+
+#: src/nemo-network-actions.c:96
+msgid "Refresh Network"
+msgstr "Netzwerk aktualisieren"
+
+#: src/nemo-network-actions.c:97 src/nemo-network-ui.c:320
+#: src/nemo-network-ui.c:418
+msgid "Extended Search"
+msgstr "Erweiterte Suche"
+
+#: src/nemo-network-actions.c:98
+msgid "Connect to Server…"
+msgstr "Mit Server verbinden …"
+
+#: src/nemo-network-actions.c:99 src/nemo-network-ui.c:447
+#: src/nemo-network-ui.c:493
+msgid "Check Network Support"
+msgstr "Netzwerkunterstützung prüfen"
+
+#: src/nemo-network-actions.c:100
+msgid "Network Settings"
+msgstr "Netzwerkeinstellungen"
+
+#: src/nemo-network-actions.c:101
+msgid "Refresh Device"
+msgstr "Gerät aktualisieren"
+
+#: src/nemo-network-actions.c:102
+msgid "Connect Via…"
+msgstr "Verbinden über …"
+
+#: src/nemo-network-actions.c:103 src/nemo-network-actions.c:140
+msgid "Add to Bookmarks"
+msgstr "Zu Lesezeichen hinzufügen"
+
+#: src/nemo-network-actions.c:104
+msgid "Copy IP Address"
+msgstr "IP-Adresse kopieren"
+
+#: src/nemo-network-actions.c:105
+msgid "Copy Device Name"
+msgstr "Gerätenamen kopieren"
+
+#: src/nemo-network-actions.c:106
+msgid "Copy Network Address"
+msgstr "Netzwerkadresse kopieren"
+
+#: src/nemo-network-actions.c:107
+msgid "Disconnect"
+msgstr "Verbindung trennen"
+
+#: src/nemo-network-actions.c:140
+msgid "Bookmark All Services"
+msgstr "Alle Dienste als Lesezeichen speichern"
+
+#: src/nemo-network-ui.c:13
+msgid "Network connection"
+msgstr "Netzwerkverbindung"
+
+#: src/nemo-network-ui.c:13
+msgid "Network browsing"
+msgstr "Netzwerk durchsuchen"
+
+#: src/nemo-network-ui.c:13
+msgid "Windows file sharing"
+msgstr "Windows-Dateifreigaben"
+
+#: src/nemo-network-ui.c:14
+msgid "Classic Windows browsing"
+msgstr "Klassische Windows-Netzwerkanzeige"
+
+#: src/nemo-network-ui.c:14
+msgid "Windows device discovery"
+msgstr "Windows-Geräteerkennung"
+
+#: src/nemo-network-ui.c:14
+msgid "Local service discovery"
+msgstr "Lokale Diensterkennung"
+
+#: src/nemo-network-ui.c:15
+msgid "FTP connections"
+msgstr "FTP-Verbindungen"
+
+#: src/nemo-network-ui.c:15
+msgid "FTPS connections"
+msgstr "FTPS-Verbindungen"
+
+#: src/nemo-network-ui.c:15
+msgid "SFTP connections"
+msgstr "SFTP-Verbindungen"
+
+#: src/nemo-network-ui.c:16
+msgid "WebDAV"
+msgstr "WebDAV"
+
+#: src/nemo-network-ui.c:16
+msgid "Secure WebDAV"
+msgstr "Sicheres WebDAV"
+
+#: src/nemo-network-ui.c:16
+msgid "NFS connections"
+msgstr "NFS-Verbindungen"
+
+#: src/nemo-network-ui.c:20 libnemo-private/nemo-network-directory.c:130
+msgid "Unknown status"
+msgstr "Status unbekannt"
+
+#: src/nemo-network-ui.c:20 libnemo-private/nemo-network-directory.c:129
+msgid "Available"
+msgstr "Verfügbar"
+
+#: src/nemo-network-ui.c:20
+msgid "Limited"
+msgstr "Eingeschränkt"
+
+#: src/nemo-network-ui.c:21
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+#: src/nemo-network-ui.c:21 libnemo-private/nemo-network-directory.c:127
+msgid "Unreachable"
+msgstr "Nicht erreichbar"
+
+#: src/nemo-network-ui.c:21
+msgid "Not supported"
+msgstr "Nicht unterstützt"
+
+#: src/nemo-network-ui.c:29
+msgid "The check could not be completed. Check your desktop session and try again."
+msgstr "Die Prüfung konnte nicht abgeschlossen werden. Bitte die Desktop-Sitzung prüfen und erneut versuchen."
+
+#: src/nemo-network-ui.c:31
+msgid "No network connection was reported. Check your cable or Wi-Fi. Local connections may still work."
+msgstr "Es wurde keine Netzwerkverbindung gemeldet. Bitte Netzwerkkabel oder WLAN prüfen. Lokale Verbindungen können weiterhin funktionieren."
+
+#: src/nemo-network-ui.c:33
+msgid "Classic SMB browsing is off. This is normal on modern systems. You can still enter a share address."
+msgstr "Die klassische SMB-Anzeige ist ausgeschaltet. Das ist auf modernen Systemen üblich. Bekannte Freigaben lassen sich weiterhin direkt öffnen."
+
+#: src/nemo-network-ui.c:35
+msgid "Automatic display is disabled in the desktop settings. Use a known address or review your discovery settings."
+msgstr "Die automatische Anzeige ist in den Desktop-Einstellungen deaktiviert. Eine bekannte Adresse kann direkt eingegeben werden."
+
+#: src/nemo-network-ui.c:37
+msgid "This connection method is unavailable in GIO. Check the corresponding GVfs backend in your software manager."
+msgstr "Diese Verbindungsart ist in GIO nicht verfügbar. Bitte das zugehörige GVfs-Modul in der Anwendungsverwaltung prüfen."
+
+#: src/nemo-network-ui.c:40
+msgid "The wsdd helper was not found. Some Windows computers may be missing. Install wsdd or enter a known share address."
+msgstr "Das Hilfsprogramm wsdd wurde nicht gefunden. Einige Windows-Computer fehlen möglicherweise. Bitte wsdd installieren oder eine bekannte Freigabe direkt öffnen."
+
+#: src/nemo-network-ui.c:41
+msgid "Windows discovery did not respond. Check the GVfs WSDD backend and wsdd, or enter a known share address."
+msgstr "Die Windows-Geräteerkennung antwortet nicht. Bitte das WSDD-Modul von GVfs und wsdd prüfen oder eine bekannte Freigabe direkt öffnen."
+
+#: src/nemo-network-ui.c:44
+msgid "Avahi was not found. Install the Avahi service to discover local file services using mDNS and DNS-SD."
+msgstr "Avahi wurde nicht gefunden. Der Avahi-Dienst ermöglicht die Erkennung lokaler Dateidienste über mDNS und DNS-SD."
+
+#: src/nemo-network-ui.c:45
+msgid "Local service announcements may be missing. Check whether Avahi is available on the system bus."
+msgstr "Ankündigungen lokaler Dienste fehlen möglicherweise. Bitte prüfen, ob Avahi über den Systembus erreichbar ist."
+
+#: src/nemo-network-ui.c:46
+msgid "Check the GVfs network service and try again."
+msgstr "Bitte den GVfs-Netzwerkdienst prüfen und erneut versuchen."
+
+#: src/nemo-network-ui.c:94
+msgid "All checks passed."
+msgstr "Alle Prüfungen erfolgreich."
+
+#: src/nemo-network-ui.c:117
+#, c-format
+msgid "Install the system component “%s”?"
+msgstr "Systemkomponente „%s“ installieren?"
+
+#: src/nemo-network-ui.c:121
+msgid "Your software manager will ask for confirmation. Use only trusted system repositories. If the component is still unavailable after installation, check again or sign out and back in."
+msgstr "Die Softwareverwaltung bittet um Bestätigung. Verwenden Sie nur vertrauenswürdige Paketquellen. Falls die Komponente nach der Installation weiterhin fehlt, prüfen Sie erneut oder melden Sie sich ab und wieder an."
+
+#: src/nemo-network-ui.c:122
+msgid "Find this component in your system software manager, install it from a trusted repository and check again."
+msgstr "Bitte diese Komponente in der Anwendungsverwaltung suchen, aus einer vertrauenswürdigen Quelle installieren und erneut prüfen."
+
+#: src/nemo-network-ui.c:123 src/nemo-network-ui.c:321
+msgid "_Cancel"
+msgstr "_Abbrechen"
+
+#: src/nemo-network-ui.c:124
+msgid "Open Software Manager"
+msgstr "Anwendungsverwaltung öffnen"
+
+#: src/nemo-network-ui.c:135
+#, c-format
+msgid "Install “%s” in your system software manager and check again."
+msgstr "Bitte „%s“ in der Anwendungsverwaltung installieren und erneut prüfen."
+
+#: src/nemo-network-ui.c:162
+msgid "Network Support"
+msgstr "Netzwerkunterstützung"
+
+#: src/nemo-network-ui.c:163
+msgid "Check Again"
+msgstr "Erneut prüfen"
+
+#: src/nemo-network-ui.c:163
+msgid "Install Component…"
+msgstr "Komponente installieren …"
+
+#: src/nemo-network-ui.c:164 src/nemo-network-ui.c:249
+msgid "_Close"
+msgstr "_Schließen"
+
+#: src/nemo-network-ui.c:248
+msgid "Trusted Networks"
+msgstr "Vertrauenswürdige Netzwerke"
+
+#: src/nemo-network-ui.c:255
+msgid "Use Extended Search in Network to remember a trusted connection. Removing it stops automatic checks."
+msgstr "Über „Erweiterte Suche“ in der Netzwerkansicht lassen sich vertrauenswürdige Verbindungen speichern. Nach dem Entfernen endet die automatische Prüfung."
+
+#: src/nemo-network-ui.c:262
+msgid "Forget"
+msgstr "Entfernen"
+
+#: src/nemo-network-ui.c:283
+msgid "Choose your trusted local network."
+msgstr "Bitte ein vertrauenswürdiges lokales Netzwerk auswählen."
+
+#: src/nemo-network-ui.c:284
+msgid "No suitable network found. A physical Wi-Fi or Ethernet connection with a small private IPv4 subnet and a recognizable network is required."
+msgstr "Kein geeignetes Netzwerk gefunden. Erforderlich ist eine erkennbare WLAN- oder Kabelverbindung mit einem kleinen privaten IPv4-Netz."
+
+#: src/nemo-network-ui.c:322
+msgid "Search This Network"
+msgstr "Dieses Netzwerk durchsuchen"
+
+#: src/nemo-network-ui.c:327
+msgid "Find devices that do not announce their file services. Nemo briefly checks common file service ports without signing in. Only search networks you own or explicitly trust."
+msgstr "Auch Geräte finden, die ihre Dateidienste nicht ankündigen. Nemo prüft kurz die üblichen Anschlüsse für Dateidienste, ohne sich anzumelden. Bitte nur eigene oder ausdrücklich vertrauenswürdige Netzwerke durchsuchen."
+
+#: src/nemo-network-ui.c:328
+msgid "Checking local connections…"
+msgstr "Lokale Verbindungen werden geprüft …"
+
+#: src/nemo-network-ui.c:330
+msgid "Remember this network and search it automatically"
+msgstr "Diesem Netzwerk vertrauen und es automatisch durchsuchen"
+
+#: src/nemo-network-ui.c:366
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: src/nemo-network-ui.c:366
+msgid "Search Again"
+msgstr "Erneut suchen"
+
+#: src/nemo-network-ui.c:380
+#, c-format
+msgid "%u device"
+msgid_plural "%u devices"
+msgstr[0] "%u Gerät"
+msgstr[1] "%u Geräte"
+
+#: src/nemo-network-ui.c:381
+#, c-format
+msgid "%u file service"
+msgid_plural "%u file services"
+msgstr[0] "%u Dateidienst"
+msgstr[1] "%u Dateidienste"
+
+#: src/nemo-network-ui.c:384
+msgid "Searching for network devices…"
+msgstr "Suche nach Netzwerkgeräten …"
+
+#: src/nemo-network-ui.c:385
+msgid "Automatic discovery is off"
+msgstr "Automatische Erkennung deaktiviert"
+
+#: src/nemo-network-ui.c:386
+msgid "No network connection"
+msgstr "Keine Netzwerkverbindung"
+
+#: src/nemo-network-ui.c:387
+msgid "Network browsing is unavailable"
+msgstr "Das Netzwerk kann nicht durchsucht werden"
+
+#: src/nemo-network-ui.c:388
+msgid "No devices found"
+msgstr "Keine Geräte gefunden"
+
+#: src/nemo-network-ui.c:455
+msgid "Show Details"
+msgstr "Details anzeigen"
+
+#: src/nemo-network-ui.c:456
+msgid "Installation Options…"
+msgstr "Installation anbieten …"
+
+#: src/nemo-network-ui.c:458
+msgid "Network discovery is limited. Some computers and shared folders may be missing."
+msgstr "Die Netzwerkerkennung ist eingeschränkt. Einige Computer und Freigaben werden möglicherweise nicht angezeigt."
+
+#: src/nemo-network-ui.c:476
+msgid "Automatically discover network devices"
+msgstr "Netzwerkgeräte automatisch erkennen"
+
+#: src/nemo-network-ui.c:477
+msgid "Show notices about missing components"
+msgstr "Hinweise auf fehlende Komponenten anzeigen"
+
+#: src/nemo-network-ui.c:478
+msgid "Show IP addresses"
+msgstr "IP-Adressen anzeigen"
+
+#: src/nemo-network-ui.c:479
+msgid "Show available file services"
+msgstr "Verfügbare Dateidienste anzeigen"
+
+#: src/nemo-network-ui.c:480
+msgid "Group devices by type"
+msgstr "Geräte nach Typ gruppieren"
+
+#: src/nemo-network-ui.c:481
+msgid "Show discovered devices in the sidebar"
+msgstr "Erkannte Geräte in der Seitenleiste anzeigen"
+
+#: src/nemo-network-ui.c:482
+msgid "Show saved connections even when offline"
+msgstr "Gespeicherte Verbindungen auch offline anzeigen"
+
+#: src/nemo-network-ui.c:483
+msgid "Enable extended search on trusted networks"
+msgstr "Erweiterte Suche in vertrauenswürdigen Netzwerken aktivieren"
+
+#: src/nemo-network-ui.c:490
+msgid "Manage Trusted Networks…"
+msgstr "Vertrauenswürdige Netzwerke verwalten …"
+
+#: src/nemo-network-ui.c:496
+msgid "Show Missing Components"
+msgstr "Fehlende Komponenten anzeigen"
+
+#: src/nemo-network-ui.c:499 libnemo-private/nemo-network-directory.c:220
+msgid "Network"
+msgstr "Netzwerk"
+
+#: libnemo-private/nemo-network-directory.c:117
+#, c-format
+msgid "%s (possible)"
+msgstr "%s (vermutet)"
+
+#: libnemo-private/nemo-network-directory.c:126
+msgid "Connected"
+msgstr "Verbunden"
+
+#: libnemo-private/nemo-network-directory.c:128
+msgid "Last seen"
+msgstr "Zuletzt gesehen"
+
+#: libnemo-private/nemo-network-directory.c:136
+msgid "Saved connections"
+msgstr "Gespeicherte Verbindungen"
+
+#: libnemo-private/nemo-network-directory.c:137
+msgid "Computers"
+msgstr "Computer"
+
+#: libnemo-private/nemo-network-directory.c:138
+msgid "Network storage"
+msgstr "Netzwerkspeicher"
+
+#: libnemo-private/nemo-network-directory.c:139
+msgid "Servers"
+msgstr "Server"
+
+#: libnemo-private/nemo-network-directory.c:140
+msgid "Other network devices"
+msgstr "Sonstige Netzwerkgeräte"
+
+#: libnemo-private/nemo-column-utilities.c
+msgid "Host name"
+msgstr "Hostname"
+
+#: libnemo-private/nemo-column-utilities.c
+msgid "IP address"
+msgstr "IP-Adresse"
+
+#: libnemo-private/nemo-column-utilities.c
+msgid "File services"
+msgstr "Dateidienste"
+
+#: libnemo-private/nemo-column-utilities.c
+msgid "Connection status"
+msgstr "Verbindungsstatus"
+
+#: libnemo-private/nemo-mount-operation.c
+msgid "Connect using unencrypted FTP?"
+msgstr "Über unverschlüsseltes FTP verbinden?"
+
+#: libnemo-private/nemo-mount-operation.c
+msgid "Other people on the network may read your password and files. Use SFTP or FTPS when possible."
+msgstr "Andere im Netzwerk können das Passwort und die Dateien mitlesen. Wenn möglich, bitte SFTP oder FTPS verwenden."
+
+#: libnemo-private/nemo-mount-operation.c
+msgid "Connect Anyway"
+msgstr "Trotzdem verbinden"
+
+#: src/nemo-connect-server-dialog.c
+msgid "SFTP over SSH"
+msgstr "SFTP über SSH"
+
+#: src/nemo-connect-server-dialog.c
+msgid "FTP with explicit TLS"
+msgstr "FTP mit explizitem TLS"
+
+#: src/nemo-connect-server-dialog.c
+msgid "FTP with implicit TLS"
+msgstr "FTP mit implizitem TLS"
+
+#: src/nemo-connect-server-dialog.c
+msgid "NFS"
+msgstr "NFS"
+
+#: src/nemo-network-ui.c
+msgid "Discovery is limited"
+msgstr "Suche eingeschränkt"
+
+#: src/nemo-network-ui.c
+msgid "General"
+msgstr "Allgemein"
+
+#: src/nemo-network-ui.c
+msgid "Diagnostics"
+msgstr "Diagnose"

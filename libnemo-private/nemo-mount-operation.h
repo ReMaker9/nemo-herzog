@@ -27,6 +27,7 @@
 
 G_BEGIN_DECLS
 
+gboolean nemo_confirm_plain_ftp (GtkWindow *parent, GFile *location);
 GMountOperation *nemo_mount_operation_new (GtkWindow *parent_window);
 
 G_END_DECLS

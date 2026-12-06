@@ -224,6 +224,15 @@
       <summary>When to show number of items in a folder</summary>
       <description>Speed tradeoff for when to show the number of items in a  folder. If set to "always" then always show item counts,  even if the folder is on a remote server.  If set to "local-only" then only show counts for local file systems. If set to "never" then never bother to compute item counts.</description>
     </key>
+    <key name="network-show-ip" type="b"><default>true</default></key>
+    <key name="network-show-services" type="b"><default>true</default></key>
+    <key name="network-group-devices" type="b"><default>true</default></key>
+    <key name="network-sidebar" type="b"><default>false</default></key>
+    <key name="network-show-saved" type="b"><default>true</default></key>
+    <key name="network-extended" type="b"><default>false</default></key>
+    <key name="network-trusted" type="as"><default>[]</default></key>
+    <key name="network-notices" type="b"><default>true</default></key>
+    <key name="network-discovery" type="b"><default>true</default></key>
     <key name="recent-days" type="u">
       <range min="1" max="365"/>
       <default>14</default>

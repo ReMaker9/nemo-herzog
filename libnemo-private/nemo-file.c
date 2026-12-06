@@ -23,6 +23,7 @@
 */
 
 #include <config.h>
+#include <libnemo-private/nemo-network.h>
 #include "nemo-file.h"
 
 #include "nemo-directory-notify.h"
@@ -7042,6 +7043,12 @@ nemo_file_get_string_attribute_q (NemoFile *file, GQuark attribute_q)
 		return nemo_file_get_volume_free_space (file);
 	}
 
+    if (nemo_directory_is_network (file->details->directory)) {
+        NemoNetworkDevice *device = g_hash_table_lookup (nemo_network_devices (), file->details->name);
+        const char *attribute = g_quark_to_string (attribute_q);
+        if (device && attribute && g_str_has_prefix (attribute, "network_"))
+            return nemo_network_attribute (device, attribute);
+    }
 	extension_attribute = NULL;
 
 	if (file->details->pending_extension_attributes) {
@@ -8370,6 +8377,15 @@ nemo_file_construct_tooltip (NemoFile *file, NemoFileTooltipFlags flags, gpointe
     gchar *tmp = NULL;
     gchar *date;
 
+    if (g_strcmp0 (scheme, "network") == 0) {
+        g_autofree char *uri = nemo_file_get_uri (file);
+        NemoNetworkDevice *device = nemo_network_lookup (uri);
+        if (device) {
+            g_free (scheme);
+            g_autofree char *description = nemo_network_description (device);
+            return g_markup_escape_text (description, -1);
+        }
+    }
     if (g_strcmp0 (scheme, "x-nemo-desktop") == 0) {
         g_free (scheme);
         return NULL;

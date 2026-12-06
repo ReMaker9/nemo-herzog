@@ -23,6 +23,7 @@
  */
 
 #include <config.h>
+#include <libnemo-private/nemo-network.h>
 
 #include <gdk/gdkkeysyms.h>
 #include <gtk/gtk.h>
@@ -1567,6 +1568,23 @@ update_places (NemoPlacesSidebar *sidebar)
                 		   mount_uri, NULL, NULL, NULL, 0,
                            _("Browse the contents of the network"),
                            cat_iter);
+
+    if (g_settings_get_boolean (nemo_preferences, "network-sidebar")) {
+        GHashTableIter iter;
+        gpointer value;
+        g_hash_table_iter_init (&iter, nemo_network_devices ());
+        while (g_hash_table_iter_next (&iter, NULL, &value)) {
+            NemoNetworkDevice *device = value;
+            if (device->source == NETWORK_MOUNTED || device->source == NETWORK_SAVED ||
+                device->stale || device->failed) continue;
+            NemoNetworkService *service = g_ptr_array_index (device->services, 0);
+            g_autofree char *uri = device->services->len > 1
+                ? g_strconcat (NEMO_NETWORK_URI, device->id, NULL) : g_strdup (service->uri);
+            g_autofree char *description = nemo_network_description (device);
+            cat_iter = add_place (sidebar, PLACES_BUILT_IN, SECTION_NETWORK, device->name,
+                                  device->icon, uri, NULL, NULL, NULL, 0, description, cat_iter);
+        }
+    }
 
 	/* restore selection */
     restore_expand_state (sidebar);
@@ -4911,6 +4929,10 @@ nemo_places_sidebar_set_parent_window (NemoPlacesSidebar *sidebar,
 
 	slot = nemo_window_get_active_slot (window);
 
+    g_signal_connect_object (nemo_network_get (), "devices-changed",
+                             G_CALLBACK (update_places_on_idle), sidebar, G_CONNECT_SWAPPED);
+    g_signal_connect_object (nemo_preferences, "changed::network-sidebar",
+                             G_CALLBACK (update_places_on_idle), sidebar, G_CONNECT_SWAPPED);
 	sidebar->bookmarks = nemo_bookmark_list_get_default ();
 	sidebar->uri = nemo_window_slot_get_current_uri (slot);
 

@@ -23,6 +23,7 @@
 */
 
 #include <config.h>
+#include "nemo-network-ui.h"
 
 #include "nemo-file-management-properties.h"
 
@@ -1386,6 +1387,7 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
     nemo_file_management_properties_dialog_setup_templates_page (builder);
 
 
+    nemo_network_add_preferences (GTK_STACK (W ("page_stack")));
     setup_configurable_menu_items (builder);
 
     dialog = GTK_WIDGET (gtk_builder_get_object (builder, "file_management_dialog"));
@@ -1402,7 +1404,8 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
 		gtk_window_set_transient_for (GTK_WINDOW (dialog), window);
 	}
 
-	preferences_dialog = dialog;
+    g_object_set_data (G_OBJECT (dialog), "page-stack", W ("page_stack"));
+    preferences_dialog = dialog;
 	g_object_add_weak_pointer (G_OBJECT (dialog), (gpointer *) &preferences_dialog);
 
     if (initial_page != NULL) {
@@ -1423,7 +1426,11 @@ nemo_file_management_properties_dialog_show (GtkWindow   *window,
 	GtkBuilder *builder;
 
 	if (preferences_dialog != NULL) {
-		gtk_window_present (GTK_WINDOW (preferences_dialog));
+        if (initial_page) {
+            GtkStack *stack = g_object_get_data (G_OBJECT (preferences_dialog), "page-stack");
+            gtk_stack_set_visible_child_name (stack, initial_page);
+        }
+        gtk_window_present (GTK_WINDOW (preferences_dialog));
 		return;
 	}
 

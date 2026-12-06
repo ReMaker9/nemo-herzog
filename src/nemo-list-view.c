@@ -26,6 +26,7 @@
 */
 
 #include <config.h>
+#include <libnemo-private/nemo-network.h>
 #include "nemo-list-view.h"
 
 #include "nemo-application.h"
@@ -859,6 +860,24 @@ is_nemo_history (NemoListView *view)
     return nemo_directory_is_nemo_recent (nemo_view_get_model (NEMO_VIEW (view)));
 }
 
+static gboolean
+is_network_root (NemoListView *view)
+{
+    return nemo_directory_is_network (nemo_view_get_model (NEMO_VIEW (view)));
+}
+
+static char **
+network_columns (void)
+{
+    const char *names[7] = { "name", "network_host" };
+    int i = 2;
+    if (g_settings_get_boolean (nemo_preferences, "network-show-ip")) names[i++] = "network_ip";
+    if (g_settings_get_boolean (nemo_preferences, "network-show-services")) names[i++] = "network_services";
+    names[i++] = "network_state";
+    names[i++] = "network_seen";
+    return g_strdupv ((char **) names);
+}
+
 static void
 save_history_columns (GList *columns)
 {
@@ -878,6 +897,8 @@ columns_reordered_callback (AtkObject *atk,
     int i;
     NemoFile *file = nemo_view_get_directory_as_file (NEMO_VIEW (view));
 
+    /* Keep network columns separate from the window defaults for local folders. */
+    if (is_network_root (view)) return;
     columns = get_visible_columns (view);
 
     for (i = 0; columns[i] != NULL; ++i) {
@@ -1986,7 +2007,12 @@ column_header_menu_toggled (GtkCheckMenuItem *menu_item,
 
     list = g_list_reverse (list);
 
-    if (is_nemo_history (list_view)) {
+    if (is_network_root (list_view)) {
+        if (g_str_equal (menu_item_column_id, "network_ip") || g_str_equal (menu_item_column_id, "network_services")) {
+            const char *key = g_str_equal (menu_item_column_id, "network_ip") ? "network-show-ip" : "network-show-services";
+            g_settings_set_boolean (nemo_preferences, key, gtk_check_menu_item_get_active (menu_item));
+        }
+    } else if (is_nemo_history (list_view)) {
         save_history_columns (list);
     } else if (nemo_global_preferences_get_ignore_view_metadata ()) {
         nemo_window_set_ignore_meta_visible_columns (nemo_view_get_nemo_window (NEMO_VIEW (list_view)), list);
@@ -2032,7 +2058,10 @@ column_header_menu_use_default (GtkMenuItem *menu_item,
                                      columns_reordered_callback,
                                      list_view);
 
-    if (is_nemo_history (list_view)) {
+    if (is_network_root (list_view)) {
+        g_settings_reset (nemo_preferences, "network-show-ip");
+        g_settings_reset (nemo_preferences, "network-show-services");
+    } else if (is_nemo_history (list_view)) {
         g_settings_reset (nemo_list_view_preferences, NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS);
     } else if (nemo_global_preferences_get_ignore_view_metadata ()) {
         NemoWindow *window = nemo_view_get_nemo_window (NEMO_VIEW (list_view));
@@ -2979,6 +3008,7 @@ get_default_visible_columns (NemoListView *list_view)
         return g_strdupv ((gchar **) default_trash_visible_columns);
     }
 
+    if (is_network_root (list_view)) return network_columns ();
     if (is_nemo_history (list_view)) {
         g_autoptr(GVariant) defaults = g_settings_get_default_value (nemo_list_view_preferences,
                                                                     NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS);
@@ -3013,6 +3043,7 @@ get_visible_columns (NemoListView *list_view)
 
 	file = nemo_view_get_directory_as_file (NEMO_VIEW (list_view));
 
+    if (is_network_root (list_view)) return network_columns ();
     if (is_nemo_history (list_view)) {
         return g_settings_get_strv (nemo_list_view_preferences, NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS);
     }
@@ -3090,7 +3121,7 @@ get_column_order (NemoListView *list_view)
 
 	file = nemo_view_get_directory_as_file (NEMO_VIEW (list_view));
 
-    if (is_nemo_history (list_view)) {
+    if (is_network_root (list_view) || is_nemo_history (list_view)) {
         return get_visible_columns (list_view);
     }
 
@@ -3139,6 +3170,12 @@ set_columns_settings_from_metadata_and_preferences (NemoListView *list_view)
 }
 
 static void
+network_columns_changed (NemoListView *view)
+{
+    if (is_network_root (view)) set_columns_settings_from_metadata_and_preferences (view);
+}
+
+static void
 set_sort_order_from_metadata_and_preferences (NemoListView *list_view)
 {
 	char *sort_attribute;
@@ -3150,7 +3187,7 @@ set_sort_order_from_metadata_and_preferences (NemoListView *list_view)
 	file = nemo_view_get_directory_as_file (NEMO_VIEW (list_view));
 
     gboolean use_window_sort = nemo_global_preferences_get_ignore_view_metadata () &&
-                               !is_nemo_history (list_view);
+                               !is_nemo_history (list_view) && !is_network_root (list_view);
     if (use_window_sort) {
         sort_attribute = g_strdup (nemo_window_get_ignore_meta_sort_column (nemo_view_get_nemo_window (NEMO_VIEW (list_view))));
     } else if (nemo_file_is_in_search (file)) {
@@ -3887,7 +3924,10 @@ nemo_list_view_reset_to_defaults (NemoView *view)
                                      columns_reordered_callback,
                                      NEMO_LIST_VIEW (view));
 
-    if (is_nemo_history (NEMO_LIST_VIEW (view))) {
+    if (is_network_root (NEMO_LIST_VIEW (view))) {
+        g_settings_reset (nemo_preferences, "network-show-ip");
+        g_settings_reset (nemo_preferences, "network-show-services");
+    } else if (is_nemo_history (NEMO_LIST_VIEW (view))) {
         g_settings_reset (nemo_list_view_preferences, NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS);
     } else if (nemo_global_preferences_get_ignore_view_metadata ()) {
         NemoWindow *window = nemo_view_get_nemo_window (NEMO_VIEW (view));
@@ -4585,6 +4625,10 @@ nemo_list_view_class_init (NemoListViewClass *class)
 static void
 nemo_list_view_init (NemoListView *list_view)
 {
+    g_signal_connect_object (nemo_preferences, "changed::network-show-ip",
+                             G_CALLBACK (network_columns_changed), list_view, G_CONNECT_SWAPPED);
+    g_signal_connect_object (nemo_preferences, "changed::network-show-services",
+                             G_CALLBACK (network_columns_changed), list_view, G_CONNECT_SWAPPED);
 	list_view->details = g_new0 (NemoListViewDetails, 1);
 
     GtkStyleContext *context = gtk_widget_get_style_context (GTK_WIDGET (list_view));

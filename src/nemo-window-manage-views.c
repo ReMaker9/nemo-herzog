@@ -26,6 +26,8 @@
  */
 
 #include <config.h>
+#include "nemo-network-ui.h"
+#include <libnemo-private/nemo-network.h>
 #include "nemo-window-manage-views.h"
 
 #include "nemo-actions.h"
@@ -805,6 +807,7 @@ mount_not_mounted_callback (GObject      *source_object,
     error = NULL;
     if (!g_file_mount_enclosing_volume_finish (G_FILE (source_object), res, &error) &&
         !g_error_matches (error, G_IO_ERROR, G_IO_ERROR_ALREADY_MOUNTED)) {
+        nemo_network_connection_error (G_FILE (source_object), error);
         slot->mount_error = error;
         got_file_info_for_view_selection_callback (slot->determine_view_file, slot);
         g_error_free (error);
@@ -854,9 +857,15 @@ got_file_info_for_view_selection_callback (NemoFile *file,
 	    !slot->tried_mount) {
 		slot->tried_mount = TRUE;
 
+        location = nemo_file_get_location (file);
+        if (!nemo_confirm_plain_ftp (GTK_WINDOW (window), location)) {
+            g_object_unref (location);
+            nemo_file_unref (file);
+            cancel_location_change (slot);
+            return;
+        }
 		mount_op = nemo_mount_operation_new (GTK_WINDOW (window));
 		g_mount_operation_set_password_save (mount_op, G_PASSWORD_SAVE_FOR_SESSION);
-		location = nemo_file_get_location (file);
 		data = g_new0 (MountNotMountedData, 1);
 		data->cancellable = g_cancellable_new ();
 		data->slot = slot;
@@ -1576,6 +1585,10 @@ update_for_new_location (NemoWindowSlot *slot)
 
 		directory = nemo_directory_get (slot->location);
 
+        if (g_file_has_uri_scheme (slot->location, "network") && !g_file_has_parent (slot->location, NULL)) {
+            nemo_network_show_bar (slot);
+        }
+
         if (nemo_directory_is_nemo_recent (directory)) {
             nemo_window_slot_show_recent_bar (slot);
         }
@@ -1995,6 +2008,8 @@ nemo_window_slot_force_reload (NemoWindowSlot *slot)
 	if (slot->location == NULL) {
 		return;
 	}
+
+    if (nemo_network_is_location (slot->location)) nemo_network_refresh ();
 
 	/* peek_slot_field (window, location) can be free'd during the processing
 	 * of begin_location_change, so make a copy

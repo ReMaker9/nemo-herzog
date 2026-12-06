@@ -22,6 +22,7 @@
    Author: Michael Meeks <michael@ximian.com>
 */
 #include <config.h>
+#include <libnemo-private/nemo-network.h>
 
 #include "nemo-icon-view-container.h"
 #include "nemo-view-groups.h"
@@ -353,6 +354,19 @@ nemo_icon_view_container_get_icon_text (NemoIconContainer *container,
 
     if (fav_unavailable) {
         *fav_unavailable = nemo_file_is_unavailable_favorite (file);
+    }
+
+    if (nemo_directory_is_network (nemo_view_get_model (NEMO_VIEW (icon_view)))) {
+        g_autofree char *uri = nemo_file_get_uri (file);
+        NemoNetworkDevice *device = nemo_network_lookup (uri);
+        if (device) {
+            if (*editable_text) {
+                g_free (*editable_text);
+                *editable_text = nemo_network_description (device);
+            }
+            if (use_additional) *additional_text = NULL;
+            return;
+        }
     }
 
 	if (!use_additional) {

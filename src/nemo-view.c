@@ -31,6 +31,7 @@
 
 #include "nemo-view.h"
 #include "nemo-view-groups.h"
+#include "nemo-network-ui.h"
 
 #include "nemo-actions.h"
 #include "nemo-desktop-icon-view.h"
@@ -8869,6 +8870,7 @@ real_merge_menus (NemoView *view)
 	gtk_action_group_set_translation_domain (action_group, GETTEXT_PACKAGE);
 	view->details->dir_action_group = action_group;
     nemo_view_groups_add_menu (view, action_group);
+    nemo_network_add_actions (view, action_group);
 
 	gtk_action_group_add_actions (action_group,
 				      directory_view_entries, G_N_ELEMENTS (directory_view_entries),
@@ -10128,6 +10130,7 @@ real_update_menus (NemoView *view)
 
 	action = gtk_action_group_get_action (view->details->dir_action_group,
 					      NEMO_ACTION_DELETE);
+    nemo_network_update_actions (view, view->details->dir_action_group, selection);
     gtk_action_set_visible (gtk_action_group_get_action (view->details->dir_action_group, "ClearRecent"),
                             selection_contains_recent);
     show_separate_delete_command |= selection_contains_recent;

@@ -268,6 +268,23 @@ nemo_get_common_columns (void)
 	return nemo_column_list_copy (columns);
 }
 
+static GList *
+get_network_columns (void)
+{
+    static const struct { const char *name; const char *label; } fields[] = {
+        { "network_host", N_("Host name") }, { "network_ip", N_("IP address") },
+        { "network_services", N_("File services") }, { "network_state", N_("Connection status") },
+        { "network_seen", N_("Last seen") }
+    };
+    GList *columns = NULL;
+    for (guint i = 0; i < G_N_ELEMENTS (fields); i++) {
+        columns = g_list_append (columns, g_object_new (NEMO_TYPE_COLUMN,
+            "name", fields[i].name, "attribute", fields[i].name, "label", _(fields[i].label),
+            "description", _(fields[i].label), NULL));
+    }
+    return columns;
+}
+
 GList *
 nemo_get_all_columns (void)
 {
@@ -276,6 +293,7 @@ nemo_get_all_columns (void)
 	columns = g_list_concat (nemo_get_common_columns (),
 	                         get_trash_columns ());
     columns = g_list_concat (columns, get_search_columns ());
+    columns = g_list_concat (columns, get_network_columns ());
     columns = g_list_concat (columns, get_mixed_file_list_columns ());
 
     return columns;
@@ -295,7 +313,9 @@ nemo_get_columns_for_file (NemoFile *file)
 
     uri = nemo_file_get_uri (file);
 
-    if (eel_uri_is_trash (uri)) {
+    if (g_str_equal (uri, "network:///")) {
+        columns = g_list_concat (columns, get_network_columns ());
+    } else if (eel_uri_is_trash (uri)) {
         columns = g_list_concat (columns,
                                  get_trash_columns ());
     } else if (eel_uri_is_search (uri)) {

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include <config.h>
+#include <libnemo-private/nemo-network.h>
 #include "nemo-view-groups.h"
 #include <glib/gi18n.h>
 #include <libnemo-private/nemo-global-preferences.h>
@@ -76,6 +77,13 @@ file_key (NemoViewGroups *groups, NemoFile *file)
         return nemo_group_date (&groups->calendar, date);
     }
     case NEMO_GROUP_TYPE: {
+        if (nemo_directory_is_network (file->details->directory)) {
+            NemoNetworkDevice *device = g_hash_table_lookup (nemo_network_devices (), file->details->name);
+            if (device) {
+                const char *label = nemo_network_kind (device);
+                return (NemoGroupKey) { 0, g_strdelimit (g_strdup (label), " ", '-'), g_strdup (_(label)) };
+            }
+        }
         g_autofree char *mime = nemo_file_get_mime_type (file);
         return nemo_group_type (folder, mime);
     }
@@ -307,6 +315,8 @@ nemo_view_groups_load (NemoView *view)
     gboolean reversed = FALSE;
     g_auto(GStrv) collapsed = NULL;
     if (state) g_variant_get (state, "(&sb^as)", &mode, &reversed, &collapsed);
+    if (nemo_directory_is_network (nemo_view_get_model (view)))
+        mode = g_settings_get_boolean (nemo_preferences, "network-group-devices") ? "type" : "none";
     view->groups = groups_new (view, nemo_group_mode_parse (mode), reversed);
     if (view->groups && collapsed && g_settings_get_boolean (nemo_preferences, NEMO_PREFERENCES_GROUP_REMEMBER_STATE)) {
         for (int i = 0; collapsed[i]; i++) {
@@ -356,6 +366,8 @@ mode_changed (GtkRadioAction *action, GtkRadioAction *current, NemoView *view)
     NemoGroupMode mode = gtk_radio_action_get_current_value (current);
     if (mode == (view->groups ? view->groups->mode : NEMO_GROUP_NONE)) return;
     regroup (view, groups_new (view, mode, view->groups && view->groups->reversed));
+    if (nemo_directory_is_network (nemo_view_get_model (view)))
+        g_settings_set_boolean (nemo_preferences, "network-group-devices", mode == NEMO_GROUP_TYPE);
 }
 
 static void
@@ -423,6 +435,15 @@ counts_changed (GSettings *settings, const char *key, NemoView *view)
     }
 }
 
+static void
+network_grouping_changed (NemoView *view)
+{
+    if (!nemo_directory_is_network (nemo_view_get_model (view))) return;
+    gboolean enabled = g_settings_get_boolean (nemo_preferences, "network-group-devices");
+    if (enabled != (view->groups && view->groups->mode == NEMO_GROUP_TYPE))
+        regroup (view, groups_new (view, enabled ? NEMO_GROUP_TYPE : NEMO_GROUP_NONE, FALSE));
+}
+
 void
 nemo_view_groups_add_menu (NemoView *view, GtkActionGroup *actions)
 {
@@ -443,6 +464,9 @@ nemo_view_groups_add_menu (NemoView *view, GtkActionGroup *actions)
                             !NEMO_IS_DESKTOP_WINDOW (nemo_view_get_nemo_window (view)));
     sync_menu (view);
     g_signal_handlers_disconnect_by_func (nemo_preferences, counts_changed, view);
+    g_signal_handlers_disconnect_by_func (nemo_preferences, network_grouping_changed, view);
+    g_signal_connect_object (nemo_preferences, "changed::network-group-devices",
+                             G_CALLBACK (network_grouping_changed), view, G_CONNECT_SWAPPED);
     g_signal_connect_object (nemo_preferences, "changed::" NEMO_PREFERENCES_GROUP_SHOW_COUNT,
                              G_CALLBACK (counts_changed), view, 0);
 }

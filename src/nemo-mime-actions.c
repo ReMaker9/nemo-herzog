@@ -23,6 +23,7 @@
 */
 
 #include <config.h>
+#include <libnemo-private/nemo-network.h>
 
 #include "nemo-mime-actions.h"
 
@@ -1893,6 +1894,7 @@ activation_mount_not_mounted_callback (GObject *source_object,
 
 	error = NULL;
 	if (!g_file_mount_enclosing_volume_finish (G_FILE (source_object), res, &error)) {
+        nemo_network_connection_error (G_FILE (source_object), error);
 		if (error->domain != G_IO_ERROR ||
 		    (error->code != G_IO_ERROR_CANCELLED &&
 		     error->code != G_IO_ERROR_FAILED_HANDLED &&
@@ -1937,7 +1939,13 @@ activation_mount_not_mounted (ActivateParameters *parameters)
 		g_mount_operation_set_password_save (mount_op, G_PASSWORD_SAVE_FOR_SESSION);
 		g_signal_connect (mount_op, "notify::is-showing",
 				  G_CALLBACK (activate_mount_op_active), parameters);
-		location = nemo_file_get_location (file);
+        location = nemo_file_get_location (file);
+        if (!nemo_confirm_plain_ftp (parameters->parent_window, location)) {
+            g_object_unref (location);
+            g_object_unref (mount_op);
+            activation_parameters_free (parameters);
+            return;
+        }
 		g_file_mount_enclosing_volume (location, 0, mount_op, parameters->cancellable,
 					       activation_mount_not_mounted_callback, parameters);
 		g_object_unref (location);

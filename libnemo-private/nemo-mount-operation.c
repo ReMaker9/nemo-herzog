@@ -259,3 +259,20 @@ nemo_mount_operation_new (GtkWindow *parent_window)
 
     return operation;
 }
+
+gboolean
+nemo_confirm_plain_ftp (GtkWindow *parent, GFile *location)
+{
+    if (!g_file_has_uri_scheme (location, "ftp")) return TRUE;
+
+    GtkWidget *dialog = gtk_message_dialog_new (parent, GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+        GTK_MESSAGE_WARNING, GTK_BUTTONS_NONE, "%s", _("Connect using unencrypted FTP?"));
+    gtk_message_dialog_format_secondary_text (GTK_MESSAGE_DIALOG (dialog), "%s",
+        _("Other people on the network may read your password and files. Use SFTP or FTPS when possible."));
+    gtk_dialog_add_buttons (GTK_DIALOG (dialog), _("_Cancel"), GTK_RESPONSE_CANCEL,
+                            _("Connect Anyway"), GTK_RESPONSE_ACCEPT, NULL);
+    gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_CANCEL);
+    int response = gtk_dialog_run (GTK_DIALOG (dialog));
+    gtk_widget_destroy (dialog);
+    return response == GTK_RESPONSE_ACCEPT;
+}
