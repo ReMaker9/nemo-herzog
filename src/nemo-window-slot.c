@@ -397,6 +397,166 @@ nemo_window_slot_hide_filter_bar (NemoWindowSlot *slot)
     }
 }
 
+static const struct {
+    const char *label;
+    const char *icon;
+    const char *tip;
+} recent_filters[] = {
+    { NC_("recent filter", "All"), "view-grid-symbolic", N_("Files and folders opened in Nemo") },
+    { NC_("recent filter", "Folders"), "folder-symbolic", N_("Folders visited in Nemo") },
+    { NC_("recent filter", "Files"), "text-x-generic-symbolic", N_("Files opened in Nemo") },
+    { NC_("recent filter", "System-wide"), "document-open-recent-symbolic",
+      N_("Recent files from all applications that share their history with the desktop") }
+};
+
+static void
+recent_filter_toggled (GtkToggleButton *button, NemoWindowSlot *slot)
+{
+    if (!gtk_toggle_button_get_active (button)) return;
+
+    for (int i = 0; i < NEMO_RECENT_N_FILTERS; i++) {
+        if (slot->recent_buttons[i] == GTK_WIDGET (button) && slot->recent_filter != i) {
+            slot->recent_filter = i;
+            if (slot->content_view) {
+                nemo_view_update_recent_filter (slot->content_view);
+            }
+            break;
+        }
+    }
+}
+
+static gboolean
+recent_filter_pressed (GtkWidget *button, GdkEventButton *event, NemoWindowSlot *slot)
+{
+    if (event->button == GDK_BUTTON_PRIMARY && slot->content_view) {
+        nemo_window_slot_make_hosting_pane_active (slot);
+        nemo_view_grab_focus (slot->content_view);
+    }
+    return GDK_EVENT_PROPAGATE;
+}
+
+/* Linked radio buttons have no indicator, so GTK treats them as regular
+ * buttons for keyboard navigation. */
+static gboolean
+recent_filter_key_pressed (GtkWidget *button, GdkEventKey *event, NemoWindowSlot *slot)
+{
+    if (event->state & gtk_accelerator_get_default_mod_mask ()) return GDK_EVENT_PROPAGATE;
+
+    switch (event->keyval) {
+    case GDK_KEY_Left:
+    case GDK_KEY_Right: {
+        int step = event->keyval == GDK_KEY_Right ? 1 : -1;
+        if (gtk_widget_get_direction (button) == GTK_TEXT_DIR_RTL) step = -step;
+        int next = slot->recent_filter;
+        do {
+            next = (next + step + NEMO_RECENT_N_FILTERS) % NEMO_RECENT_N_FILTERS;
+        } while (!gtk_widget_is_sensitive (slot->recent_buttons[next]));
+        gtk_widget_grab_focus (slot->recent_buttons[next]);
+        gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (slot->recent_buttons[next]), TRUE);
+        return GDK_EVENT_STOP;
+    }
+    case GDK_KEY_Tab:
+    case GDK_KEY_Return:
+    case GDK_KEY_Escape:
+        if (slot->content_view) nemo_view_grab_focus (slot->content_view);
+        return GDK_EVENT_STOP;
+    default:
+        return GDK_EVENT_PROPAGATE;
+    }
+}
+
+/* Keep a single row in narrow split panes. Each button retains its accessible
+ * name and tooltip when there is only room for the symbolic icons. */
+static void
+recent_bar_allocate (GtkWidget *bar, GtkAllocation *allocation, NemoWindowSlot *slot)
+{
+    int required = 0;
+    for (int i = 0; i < NEMO_RECENT_N_FILTERS; i++) {
+        GtkWidget *button = slot->recent_buttons[i];
+        GtkWidget *label = g_object_get_data (G_OBJECT (button), "recent-label");
+        int natural;
+        gtk_widget_get_preferred_width (button, NULL, &natural);
+        if (!gtk_widget_get_visible (label)) {
+            /* A previously ellipsized label's layout may still have a width limit. */
+            g_autoptr(PangoLayout) layout = gtk_widget_create_pango_layout (
+                label, gtk_label_get_text (GTK_LABEL (label)));
+            int text_width;
+            pango_layout_get_pixel_size (layout, &text_width, NULL);
+            natural += text_width + gtk_box_get_spacing (GTK_BOX (gtk_widget_get_parent (label)));
+        }
+        required += natural;
+    }
+    for (int i = 0; i < NEMO_RECENT_N_FILTERS; i++) {
+        GtkWidget *label = g_object_get_data (G_OBJECT (slot->recent_buttons[i]), "recent-label");
+        gtk_widget_set_visible (label, allocation->width >= required);
+    }
+}
+
+void
+nemo_window_slot_update_recent_bar (NemoWindowSlot *slot)
+{
+    GtkWidget *system = slot->recent_buttons[NEMO_RECENT_SYSTEM];
+    if (!system) return;
+
+    gboolean available = !slot->recent_service_failed && nemo_recent_system_available ();
+    gtk_widget_set_sensitive (system, available);
+    /* Insensitive buttons do not receive pointer events. */
+    const char *reason = _("System-wide history is disabled in the privacy settings or the recent files service is unavailable.");
+    gtk_widget_set_tooltip_text (system, available ? _(recent_filters[NEMO_RECENT_SYSTEM].tip) : reason);
+    gtk_widget_set_tooltip_text (gtk_widget_get_parent (system), available ? NULL : reason);
+    if (!available && slot->recent_filter == NEMO_RECENT_SYSTEM) {
+        gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (slot->recent_buttons[NEMO_RECENT_ALL]), TRUE);
+    } else if (!available && slot->content_view) {
+        nemo_view_update_recent_filter (slot->content_view);
+    }
+}
+
+void
+nemo_window_slot_show_recent_bar (NemoWindowSlot *slot)
+{
+    GtkWidget *bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+    GtkWidget *buttons = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+    GSList *group = NULL;
+
+    slot->recent_service_failed = FALSE;
+    gtk_widget_set_margin_top (bar, 4);
+    gtk_widget_set_margin_bottom (bar, 4);
+    gtk_widget_set_halign (buttons, GTK_ALIGN_CENTER);
+    gtk_style_context_add_class (gtk_widget_get_style_context (buttons), GTK_STYLE_CLASS_LINKED);
+    gtk_box_set_center_widget (GTK_BOX (bar), buttons);
+
+    for (guint i = 0; i < G_N_ELEMENTS (recent_filters); i++) {
+        const char *name = g_dpgettext2 (GETTEXT_PACKAGE, "recent filter", recent_filters[i].label);
+        GtkWidget *button = gtk_radio_button_new (group);
+        group = gtk_radio_button_get_group (GTK_RADIO_BUTTON (button));
+        slot->recent_buttons[i] = button;
+        gtk_toggle_button_set_mode (GTK_TOGGLE_BUTTON (button), FALSE);
+        gtk_widget_set_tooltip_text (button, _(recent_filters[i].tip));
+        atk_object_set_name (gtk_widget_get_accessible (button), name);
+
+        GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 5);
+        gtk_widget_set_halign (box, GTK_ALIGN_CENTER);
+        GtkWidget *icon = gtk_image_new_from_icon_name (recent_filters[i].icon, GTK_ICON_SIZE_MENU);
+        GtkWidget *label = gtk_label_new (name);
+        gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
+        g_object_set_data (G_OBJECT (button), "recent-label", label);
+        gtk_container_add (GTK_CONTAINER (button), box);
+        gtk_box_pack_start (GTK_BOX (box), icon, FALSE, FALSE, 0);
+        gtk_box_pack_start (GTK_BOX (box), label, FALSE, FALSE, 0);
+        gtk_box_pack_start (GTK_BOX (buttons), button, FALSE, FALSE, 0);
+        gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (button), slot->recent_filter == i);
+        g_signal_connect (button, "toggled", G_CALLBACK (recent_filter_toggled), slot);
+        g_signal_connect (button, "key-press-event", G_CALLBACK (recent_filter_key_pressed), slot);
+        gtk_widget_set_focus_on_click (button, FALSE);
+        g_signal_connect (button, "button-press-event", G_CALLBACK (recent_filter_pressed), slot);
+    }
+
+    g_signal_connect (bar, "size-allocate", G_CALLBACK (recent_bar_allocate), slot);
+    nemo_window_slot_add_extra_location_widget (slot, bar);
+    gtk_widget_show_all (bar);
+    nemo_window_slot_update_recent_bar (slot);
+}
+
 static void
 nemo_window_slot_init (NemoWindowSlot *slot)
 {
@@ -407,6 +567,12 @@ nemo_window_slot_init (NemoWindowSlot *slot)
 	gtk_widget_show (GTK_WIDGET (slot));
 
 	extras_vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+    g_signal_connect_object (cinnamon_privacy_preferences, "changed::" NEMO_PREFERENCES_RECENT_ENABLED,
+                             G_CALLBACK (nemo_window_slot_update_recent_bar), slot, G_CONNECT_SWAPPED);
+    g_signal_connect_object (cinnamon_privacy_preferences, "changed::" NEMO_PREFERENCES_RECENT_MAX_AGE,
+                             G_CALLBACK (nemo_window_slot_update_recent_bar), slot, G_CONNECT_SWAPPED);
+    g_signal_connect_object (gtk_settings_get_default (), "notify::gtk-recent-files-enabled",
+                             G_CALLBACK (nemo_window_slot_update_recent_bar), slot, G_CONNECT_SWAPPED);
 	slot->extra_location_widgets = extras_vbox;
 	gtk_box_pack_start (GTK_BOX (slot), extras_vbox, FALSE, FALSE, 0);
 	gtk_widget_show (extras_vbox);
@@ -926,6 +1092,7 @@ remove_all_extra_location_widgets (GtkWidget *widget,
 void
 nemo_window_slot_remove_extra_location_widgets (NemoWindowSlot *slot)
 {
+    memset (slot->recent_buttons, 0, sizeof slot->recent_buttons);
     gtk_container_foreach (GTK_CONTAINER (slot->extra_location_widgets),
                            remove_all_extra_location_widgets,
                            slot);

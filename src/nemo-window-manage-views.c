@@ -540,6 +540,21 @@ nemo_window_slot_open_location_full (NemoWindowSlot *slot,
 		}
 	}
 
+    /* Bookmarks can still point to the original system history root. */
+    g_autoptr(GFile) history_root = NULL;
+    if (g_file_has_uri_scheme (location, "recent") && !g_file_has_parent (location, NULL)) {
+        history_root = g_file_new_for_uri (NEMO_RECENT_URI);
+        location = history_root;
+        if (nemo_recent_system_available ()) {
+            GtkWidget *system = target_slot->recent_buttons[NEMO_RECENT_SYSTEM];
+            if (system && gtk_widget_get_sensitive (system)) {
+                gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (system), TRUE);
+            } else if (!system) {
+                target_slot->recent_filter = NEMO_RECENT_SYSTEM;
+            }
+        }
+    }
+
     if (target_window == window && target_slot == slot &&
         old_location && g_file_equal (old_location, location) &&
         !is_desktop) {
@@ -1560,6 +1575,10 @@ update_for_new_location (NemoWindowSlot *slot)
 		nemo_window_slot_remove_extra_location_widgets (slot);
 
 		directory = nemo_directory_get (slot->location);
+
+        if (nemo_directory_is_nemo_recent (directory)) {
+            nemo_window_slot_show_recent_bar (slot);
+        }
 
 		if (nemo_directory_is_in_trash (directory)) {
 			nemo_window_slot_show_trash_bar (slot);

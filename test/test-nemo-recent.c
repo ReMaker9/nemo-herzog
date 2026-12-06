@@ -91,6 +91,47 @@ test_open_order (void)
 }
 
 static void
+test_system_date (void)
+{
+    if (!gtk_init_check (NULL, NULL)) {
+        g_test_skip ("NemoFile requires a GTK icon theme and display");
+        return;
+    }
+
+    nemo_global_preferences_init ();
+    NemoFile *file = nemo_file_get_by_uri ("recent:///entry");
+    g_autoptr(GFileInfo) info = g_file_info_new ();
+    g_autoptr(GIcon) icon = g_content_type_get_icon ("text/plain");
+    g_file_info_set_icon (info, icon);
+    g_file_info_set_display_name (info, "report.txt");
+    g_file_info_set_file_type (info, G_FILE_TYPE_REGULAR);
+    g_file_info_set_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_MODIFIED, 1234);
+    g_file_info_set_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_ACCESS, 5678);
+    g_file_info_set_attribute_int64 (info, G_FILE_ATTRIBUTE_RECENT_MODIFIED, 9000);
+    nemo_file_update_info (file, info);
+    g_assert_cmpint (file->details->atime, ==, 9000);
+
+    /* Missing history timestamps must not fall back to filesystem dates. */
+    g_file_info_remove_attribute (info, G_FILE_ATTRIBUTE_RECENT_MODIFIED);
+    nemo_file_update_info (file, info);
+    g_assert_cmpint (file->details->atime, ==, 0);
+    nemo_file_unref (file);
+}
+
+static void
+test_filters (void)
+{
+    for (int i = 0; i < NEMO_RECENT_N_FILTERS; i++) {
+        g_assert_cmpint (nemo_recent_matches (i, TRUE, FALSE), ==, i == NEMO_RECENT_SYSTEM);
+        g_assert_cmpint (nemo_recent_matches (i, TRUE, TRUE), ==, i == NEMO_RECENT_SYSTEM);
+        g_assert_cmpint (nemo_recent_matches (i, FALSE, FALSE), ==,
+                         i == NEMO_RECENT_ALL || i == NEMO_RECENT_FILES);
+        g_assert_cmpint (nemo_recent_matches (i, FALSE, TRUE), ==,
+                         i == NEMO_RECENT_ALL || i == NEMO_RECENT_FOLDERS);
+    }
+}
+
+static void
 test_history (void)
 {
     g_autofree char *dir = g_build_filename (g_get_user_data_dir (), "nemo", "history", NULL);
@@ -103,8 +144,9 @@ test_history (void)
     gint64 now = time (NULL);
     g_autofree char *data = g_strdup_printf (
         "[first]\nuri=file:///one/report.txt\nmime=text/plain\nopened=%" G_GINT64_FORMAT "\n"
-        "[second]\nuri=file:///two/report.txt\nmime=text/plain\nopened=%" G_GINT64_FORMAT "\n",
-        now - 10 * 86400, now - 15 * 86400);
+        "[second]\nuri=file:///two/report.txt\nmime=text/plain\nopened=%" G_GINT64_FORMAT "\n"
+        "[third]\nuri=file:///three/report.txt\nmime=text/plain\nopened=%" G_GINT64_FORMAT "\n",
+        now - 10 * 86400, now - 15 * 86400, now);
     g_assert_true (g_file_set_contents (path, data, -1, NULL));
 
     nemo_global_preferences_init ();
@@ -123,10 +165,23 @@ test_history (void)
     g_assert_cmpint (g_stat (path, &st), ==, 0);
     g_assert_cmpint (st.st_mode & 077, ==, 0);
 
-    g_settings_set_uint (nemo_preferences, NEMO_PREFERENCES_RECENT_DAYS, 5);
+    nemo_recent_add_folder (folder);
+    g_assert_true (nemo_recent_clear (NEMO_RECENT_FOLDERS, NULL));
+    GList *remaining = nemo_recent_get_file_infos ();
+    g_assert_cmpuint (g_list_length (remaining), ==, 2);
+    g_list_free_full (remaining, g_object_unref);
+
+    g_assert_true (g_settings_set_uint (nemo_preferences, NEMO_PREFERENCES_RECENT_DAYS, 365));
+    g_autoptr(GFileInfo) retained = nemo_recent_get_file_info ("first");
+    g_assert_nonnull (retained);
+    g_assert_true (g_settings_set_uint (nemo_preferences, NEMO_PREFERENCES_RECENT_DAYS, 1));
     g_assert_null (nemo_recent_get_file_info ("first"));
+    g_autoptr(GFileInfo) today = nemo_recent_get_file_info ("third");
+    g_assert_nonnull (today);
     nemo_recent_add_folder (folder);
     nemo_recent_add_folder (folder);
+    g_assert_true (nemo_recent_clear (NEMO_RECENT_FILES, NULL));
+    g_assert_null (nemo_recent_get_file_info ("third"));
     GList *infos = nemo_recent_get_file_infos ();
     g_assert_cmpuint (g_list_length (infos), ==, 1);
     g_assert_cmpint (g_file_info_get_file_type (infos->data), ==, G_FILE_TYPE_DIRECTORY);
@@ -152,6 +207,8 @@ main (int argc, char **argv)
     g_test_add_func ("/recent/retention-and-privacy", test_history);
     g_test_add_func ("/recent/file-size", test_file_size);
     g_test_add_func ("/recent/open-order", test_open_order);
+    g_test_add_func ("/recent/system-date", test_system_date);
+    g_test_add_func ("/recent/filters", test_filters);
     int result = g_test_run ();
     g_autofree char *nemo = g_build_filename (tmp, "nemo", NULL);
     g_rmdir (nemo);

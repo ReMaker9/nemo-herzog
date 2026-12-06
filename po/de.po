@@ -21,8 +21,8 @@ msgid "Files and folders recently opened in Nemo"
 msgstr "Zuletzt in Nemo geöffnete Dateien und Ordner"
 
 #: src/nemo-view.c
-msgid "Remo_ve from Recently Used"
-msgstr "Aus „Zuletzt verwendet“ _entfernen"
+msgid "Open Location"
+msgstr "Speicherort öffnen"
 
 #: gresources/nemo-file-management-properties.glade
 msgid "Keep Recently Used items (days)"
@@ -341,3 +341,108 @@ msgstr "Anzahl der Objekte anzeigen"
 #: gresources/nemo-file-management-properties.glade
 msgid "Remember expanded and collapsed groups"
 msgstr "Auf- und zugeklappte Gruppen merken"
+
+#: src/nemo-places-sidebar.c
+msgid "Recently opened files and folders"
+msgstr "Zuletzt geöffnete Dateien und Ordner"
+
+#: libnemo-private/nemo-recent.c
+msgid "System-wide history is unavailable."
+msgstr "Der systemweite Verlauf ist nicht verfügbar."
+
+#: src/nemo-list-view.c
+msgid "Last opened"
+msgstr "Zuletzt geöffnet"
+
+#: src/nemo-list-view.c
+msgctxt "recent column"
+msgid "Location"
+msgstr "Speicherort"
+
+#: src/nemo-window-slot.c
+msgctxt "recent filter"
+msgid "All"
+msgstr "Alle"
+
+#: src/nemo-window-slot.c
+msgctxt "recent filter"
+msgid "Folders"
+msgstr "Ordner"
+
+#: src/nemo-window-slot.c
+msgctxt "recent filter"
+msgid "Files"
+msgstr "Dateien"
+
+#: src/nemo-window-slot.c
+msgctxt "recent filter"
+msgid "System-wide"
+msgstr "Systemweit"
+
+#: src/nemo-window-slot.c
+msgid "Files and folders opened in Nemo"
+msgstr "In Nemo geöffnete Dateien und besuchte Ordner"
+
+#: src/nemo-window-slot.c
+msgid "Folders visited in Nemo"
+msgstr "In Nemo besuchte Ordner"
+
+#: src/nemo-window-slot.c
+msgid "Files opened in Nemo"
+msgstr "In Nemo geöffnete Dateien"
+
+#: src/nemo-window-slot.c
+msgid "Recent files from all applications that share their history with the desktop"
+msgstr "Zuletzt geöffnete Dateien aus allen Anwendungen, die den Systemverlauf verwenden"
+
+#: src/nemo-window-slot.c
+msgid "System-wide history is disabled in the privacy settings or the recent files service is unavailable."
+msgstr "Der systemweite Verlauf ist in den Datenschutzeinstellungen deaktiviert oder der Dienst ist nicht verfügbar."
+
+#: src/nemo-view.c
+msgid "Clear all files and folders from Nemo’s history?"
+msgstr "Den gesamten Nemo-Verlauf für Dateien und Ordner leeren?"
+
+#: src/nemo-view.c
+msgid "Clear only the folders visited in Nemo?"
+msgstr "Nur die besuchten Ordner aus dem Nemo-Verlauf entfernen?"
+
+#: src/nemo-view.c
+msgid "Clear only the files opened in Nemo?"
+msgstr "Nur die geöffneten Dateien aus dem Nemo-Verlauf entfernen?"
+
+#: src/nemo-view.c
+msgid "Clear the system-wide history for all applications?"
+msgstr "Den systemweiten Verlauf für alle Anwendungen leeren?"
+
+#: src/nemo-view.c
+msgid "Your Nemo history and the original files and folders will be kept."
+msgstr "Dein Nemo-Verlauf und die ursprünglichen Dateien und Ordner bleiben erhalten."
+
+#: src/nemo-view.c
+msgid "The system-wide history and the original files and folders will be kept."
+msgstr "Der systemweite Verlauf und die ursprünglichen Dateien und Ordner bleiben erhalten."
+
+#: src/nemo-view.c
+msgid "_Clear History"
+msgstr "Verlauf _leeren"
+
+#: src/nemo-view.c
+msgid "Could not clear the history."
+msgstr "Der Verlauf konnte nicht geleert werden."
+
+#: src/nemo-view.c
+msgid "Could not remove the history entry."
+msgstr "Der Verlaufseintrag konnte nicht entfernt werden."
+
+#: src/nemo-view.c
+msgid "Clear Displayed History"
+msgstr "Angezeigten Verlauf leeren"
+
+#: src/nemo-view.c
+msgid "Clear the current history filter without deleting files or folders"
+msgstr "Alle Einträge des aktiven Filters entfernen. Dateien und Ordner bleiben erhalten."
+
+#: src/nemo-view.c
+msgid "Remo_ve from History"
+msgstr "Aus _Verlauf entfernen"

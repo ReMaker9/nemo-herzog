@@ -3261,6 +3261,12 @@ nemo_list_view_begin_loading (NemoView *view)
 
     set_ok_to_load_deferred_attrs (list_view, FALSE);
 
+    GtkTreeViewColumn *opened = g_hash_table_lookup (list_view->details->columns, "date_accessed");
+    GtkTreeViewColumn *where = g_hash_table_lookup (list_view->details->columns, "where");
+    gboolean history = is_nemo_history (list_view);
+    gtk_tree_view_column_set_title (opened, history ? _("Last opened") : _("Date Accessed"));
+    gtk_tree_view_column_set_title (where, history ? C_("recent column", "Location") : _("Location"));
+
     nemo_list_model_set_view_directory (list_view->details->model, nemo_view_get_model (view));
     list_groups_changed (view, FALSE);
 

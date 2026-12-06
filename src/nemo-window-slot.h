@@ -28,6 +28,7 @@
 #include "nemo-view.h"
 #include "nemo-window-types.h"
 #include "nemo-query-editor.h"
+#include <libnemo-private/nemo-recent.h>
 
 #define NEMO_TYPE_WINDOW_SLOT	 (nemo_window_slot_get_type())
 #define NEMO_WINDOW_SLOT_CLASS(k)     (G_TYPE_CHECK_CLASS_CAST((k), NEMO_TYPE_WINDOW_SLOT, NemoWindowSlotClass))
@@ -71,6 +72,10 @@ struct NemoWindowSlot {
     GtkWidget *cache_bar;
     GtkWidget *no_search_results_box;
     GtkWidget *no_results_label;
+
+    NemoRecentFilter recent_filter;
+    GtkWidget *recent_buttons[NEMO_RECENT_N_FILTERS];
+    gboolean recent_service_failed;
 
     GtkWidget *filter_bar;
     GtkWidget *filter_bar_revealer;
@@ -177,6 +182,8 @@ void    nemo_window_slot_set_status			   (NemoWindowSlot *slot,
 							    const char   *short_status,
                                 gboolean      location_loading);
 
+void    nemo_window_slot_show_recent_bar               (NemoWindowSlot *slot);
+void    nemo_window_slot_update_recent_bar             (NemoWindowSlot *slot);
 void    nemo_window_slot_add_extra_location_widget     (NemoWindowSlot *slot,
 							    GtkWidget       *widget);
 void    nemo_window_slot_remove_extra_location_widgets (NemoWindowSlot *slot);

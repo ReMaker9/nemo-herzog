@@ -35,6 +35,28 @@ nemo_recent_is_enabled (void)
            g_settings_get_int (cinnamon_privacy_preferences, NEMO_PREFERENCES_RECENT_MAX_AGE) != 0;
 }
 
+gboolean
+nemo_recent_system_available (void)
+{
+    gboolean enabled = FALSE;
+    GtkSettings *settings = gtk_settings_get_default ();
+    if (settings) {
+        g_object_get (settings, "gtk-recent-files-enabled", &enabled, NULL);
+    }
+    return enabled && nemo_recent_is_enabled () && eel_vfs_supports_uri_scheme ("recent");
+}
+
+gboolean
+nemo_recent_matches (NemoRecentFilter filter, gboolean system, gboolean folder)
+{
+    if (system) {
+        return filter == NEMO_RECENT_SYSTEM;
+    }
+    return filter == NEMO_RECENT_ALL ||
+           (filter == NEMO_RECENT_FOLDERS && folder) ||
+           (filter == NEMO_RECENT_FILES && !folder);
+}
+
 /* One private history per user. The desktop recent backend omits directories
  * and can expire documents sooner than Nemo's own retention period. */
 static GKeyFile *history;
@@ -276,17 +298,59 @@ nemo_recent_get_file_infos (void)
     return infos;
 }
 
-void
-nemo_recent_remove_items (const GList *files)
+/* Only edit the two history stores. Never send a target to file operations. */
+gboolean
+nemo_recent_remove_items (const GList *files, GError **error)
 {
-    if (history == NULL) {
-        return;
+    gboolean changed = FALSE;
+    for (const GList *l = files; l; l = l->next) {
+        NemoFile *file = l->data;
+        if (!nemo_file_is_in_recent (file)) {
+            continue;
+        }
+        g_autofree char *uri = nemo_file_get_uri (file);
+        if (g_str_has_prefix (uri, NEMO_RECENT_SCHEME ":")) {
+            g_autofree char *id = nemo_file_get_name (file);
+            if (history && g_key_file_remove_group (history, id, NULL)) {
+                changed = TRUE;
+            }
+        } else if (g_str_has_prefix (uri, "recent:") && nemo_recent_system_available ()) {
+            g_autofree char *target = nemo_file_get_activation_uri (file);
+            GtkRecentManager *manager = gtk_recent_manager_get_default ();
+            if (target && gtk_recent_manager_has_item (manager, target) &&
+                !gtk_recent_manager_remove_item (manager, target, error)) {
+                return FALSE;
+            }
+        }
     }
-    for (const GList *l = files; l != NULL; l = l->next) {
-        g_autofree char *id = nemo_file_get_name (l->data);
-        g_key_file_remove_group (history, id, NULL);
+    if (changed) queue_save ();
+    return TRUE;
+}
+
+gboolean
+nemo_recent_clear (NemoRecentFilter filter, GError **error)
+{
+    if (filter == NEMO_RECENT_SYSTEM) {
+        if (!nemo_recent_system_available ()) {
+            g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
+                                 _("System-wide history is unavailable."));
+            return FALSE;
+        }
+        return gtk_recent_manager_purge_items (gtk_recent_manager_get_default (), error) >= 0;
     }
-    queue_save ();
+    if (!history) return TRUE;
+
+    gboolean changed = FALSE;
+    g_auto(GStrv) names = g_key_file_get_groups (history, NULL);
+    for (int i = 0; names[i]; i++) {
+        g_autofree char *mime = g_key_file_get_string (history, names[i], "mime", NULL);
+        if (nemo_recent_matches (filter, FALSE, g_strcmp0 (mime, "inode/directory") == 0)) {
+            g_key_file_remove_group (history, names[i], NULL);
+            changed = TRUE;
+        }
+    }
+    if (changed) queue_save ();
+    return TRUE;
 }
 
 void

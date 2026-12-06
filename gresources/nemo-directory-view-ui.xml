@@ -166,6 +166,7 @@
 		</placeholder>
 	</placeholder>
 
+	<menuitem action="ClearRecent"/>
 	<separator name="Folder Items separator"/>
 	<placeholder name="Folder Items Placeholder">
 		<menuitem name="Self Mount Volume" action="Self Mount Volume"/>

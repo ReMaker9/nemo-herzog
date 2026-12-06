@@ -399,6 +399,7 @@ void                nemo_view_set_is_renaming                  (NemoView  *view,
 /* Type-to-filter */
 void                nemo_view_set_filter_text                  (NemoView  *view,
                                                                     const char    *text);
+void                nemo_view_update_recent_filter              (NemoView      *view);
 void                nemo_view_clear_filter                     (NemoView  *view);
 gboolean            nemo_view_get_filter_active                (NemoView  *view);
 const char         *nemo_view_get_filter_text                  (NemoView  *view);

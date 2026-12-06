@@ -307,6 +307,8 @@ struct NemoViewDetails
 	guint open_with_merge_id;
 
 	GList *subdirectory_list;
+    NemoDirectory *system_recent; /* Borrowed from subdirectory_list. */
+    GHashTable *recent_files;     /* Rows admitted by this slot's filters. */
 
     guint copy_move_merge_ids[4];
     GtkActionGroup *copy_move_action_groups[4];
@@ -380,6 +382,7 @@ static void     remove_update_status_idle_callback             (NemoView *view);
 static void     reset_update_interval                          (NemoView      *view);
 static void     schedule_idle_display_of_pending_files         (NemoView      *view);
 static void     unschedule_display_of_pending_files            (NemoView      *view);
+static void     system_recent_error (NemoDirectory *directory, GError *error, NemoView *view);
 static void     disconnect_model_handlers                      (NemoView      *view);
 static void     metadata_for_directory_as_file_ready_callback  (NemoFile         *file,
 								gpointer              callback_data);
@@ -1493,6 +1496,39 @@ action_other_application_callback (GtkAction *action,
 }
 
 static void
+action_clear_recent (GtkAction *action, NemoView *view)
+{
+    static const char *questions[] = {
+        N_("Clear all files and folders from Nemo’s history?"),
+        N_("Clear only the folders visited in Nemo?"),
+        N_("Clear only the files opened in Nemo?"),
+        N_("Clear the system-wide history for all applications?")
+    };
+    if (!showing_recent_directory (view)) return;
+
+    NemoRecentFilter filter = view->details->slot->recent_filter;
+    GtkWindow *window = nemo_view_get_containing_window (view);
+    GtkWidget *dialog = gtk_message_dialog_new (window,
+        GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
+        GTK_BUTTONS_NONE, "%s", _(questions[filter]));
+    gtk_message_dialog_format_secondary_text (GTK_MESSAGE_DIALOG (dialog), "%s",
+        filter == NEMO_RECENT_SYSTEM
+        ? _("Your Nemo history and the original files and folders will be kept.")
+        : _("The system-wide history and the original files and folders will be kept."));
+    gtk_dialog_add_buttons (GTK_DIALOG (dialog), _("_Cancel"), GTK_RESPONSE_CANCEL,
+                            _("_Clear History"), GTK_RESPONSE_ACCEPT, NULL);
+    gtk_dialog_set_default_response (GTK_DIALOG (dialog), GTK_RESPONSE_CANCEL);
+    int response = gtk_dialog_run (GTK_DIALOG (dialog));
+    gtk_widget_destroy (dialog);
+    if (response == GTK_RESPONSE_ACCEPT) {
+        g_autoptr(GError) error = NULL;
+        if (!nemo_recent_clear (filter, &error)) {
+            eel_show_error_dialog (_("Could not clear the history."), error->message, window);
+        }
+    }
+}
+
+static void
 trash_or_delete_selected_files (NemoView *view)
 {
         GList *selection;
@@ -1508,8 +1544,14 @@ trash_or_delete_selected_files (NemoView *view)
             return;
         }
 
-        if (nemo_directory_is_nemo_recent (nemo_view_get_model (view))) {
-            nemo_recent_remove_items (selection);
+        if (showing_recent_directory (view)) {
+            g_autoptr(GError) error = NULL;
+            if (!nemo_recent_remove_items (selection, &error)) {
+                eel_show_error_dialog (_("Could not remove the history entry."), error->message,
+                                       nemo_view_get_containing_window (view));
+                nemo_file_list_free (selection);
+                return;
+            }
         } else {
             trash_or_delete_files (nemo_view_get_containing_window (view), selection, TRUE, view);
         }
@@ -1547,7 +1589,7 @@ delete_selected_files (NemoView *view)
 	GList *node;
 	GList *locations;
 
-    if (nemo_directory_is_nemo_recent (nemo_view_get_model (view))) {
+    if (showing_recent_directory (view)) {
         trash_or_delete_selected_files (view);
         return;
     }
@@ -3089,6 +3131,7 @@ nemo_view_finalize (GObject *object)
 	}
 
     nemo_view_groups_clear (view);
+    g_clear_pointer (&view->details->recent_files, g_hash_table_destroy);
     g_clear_pointer (&view->details->load_timer, g_timer_destroy);
 
     g_clear_pointer (&view->details->detail_string, g_free);
@@ -3811,6 +3854,19 @@ emit_file_event (NemoView *view, NemoFile *file, NemoDirectory *directory, NemoG
     static const int events[] = { ADD_FILE, FILE_CHANGED, REMOVE_FILE };
 
     gboolean hiding = FALSE;
+    if (view->details->recent_files) {
+        /* Both monitored directories supply top-level rows to one view.
+         * Pending events can arrive after a filter change. */
+        directory = view->details->model;
+        if (event == NEMO_GROUP_REMOVE || !nemo_view_should_show_file (view, file)) {
+            if (!g_hash_table_remove (view->details->recent_files, file)) return;
+            event = NEMO_GROUP_REMOVE;
+        } else if (g_hash_table_add (view->details->recent_files, file)) {
+            event = NEMO_GROUP_ADD;
+        } else if (event == NEMO_GROUP_ADD) {
+            return;
+        }
+    }
     if (view->groups && directory == view->details->model) {
         NemoGroupEvent original = event;
         event = nemo_view_groups_track (view, file, event);
@@ -4367,6 +4423,10 @@ nemo_view_remove_subdirectory (NemoView  *view,
 {
 	g_assert (g_list_find (view->details->subdirectory_list, directory));
 
+    if (view->details->system_recent == directory) {
+        g_signal_handlers_disconnect_by_func (directory, G_CALLBACK (system_recent_error), view);
+        view->details->system_recent = NULL;
+    }
 	view->details->subdirectory_list = g_list_remove (
 							  view->details->subdirectory_list, directory);
 
@@ -8431,6 +8491,8 @@ nemo_view_init_show_hidden_files (NemoView *view)
 }
 
 static const GtkActionEntry directory_view_entries[] = {
+  { "ClearRecent", "edit-clear-symbolic", N_("Clear Displayed History"), NULL,
+    N_("Clear the current history filter without deleting files or folders"), G_CALLBACK (action_clear_recent) },
   /* name, stock id, label */  { "New Documents", "xsi-document-new-symbolic", N_("Create New _Document") },
   /* name, stock id, label */  { "Open With", NULL, N_("Open Wit_h"),
 				 NULL, N_("Choose a program with which to open the selected item") },
@@ -10066,12 +10128,13 @@ real_update_menus (NemoView *view)
 
 	action = gtk_action_group_get_action (view->details->dir_action_group,
 					      NEMO_ACTION_DELETE);
-    gboolean nemo_history = nemo_directory_is_nemo_recent (nemo_view_get_model (view));
-    show_separate_delete_command |= nemo_history;
+    gtk_action_set_visible (gtk_action_group_get_action (view->details->dir_action_group, "ClearRecent"),
+                            selection_contains_recent);
+    show_separate_delete_command |= selection_contains_recent;
 	gtk_action_set_visible (action, show_separate_delete_command && !selection_contains_favorites);
 
     if (selection_contains_recent) {
-        label = nemo_history ? _("Remo_ve from Recently Used") : _("Remo_ve from Recent");
+        label = _("Remo_ve from History");
         tip = _("Remove each selected item from the recently used list");
     } else {
         label = _("_Delete");
@@ -10235,6 +10298,7 @@ real_update_menus (NemoView *view)
     action = gtk_action_group_get_action (view->details->dir_action_group,
                                           NEMO_ACTION_OPEN_CONTAINING_FOLDER);
 
+    gtk_action_set_label (action, selection_contains_recent ? _("Open Location") : _("Open containing folder"));
     gtk_action_set_visible (action,
                             selection_count == 1 &&
                             (selection_contains_recent || selection_contains_favorites || showing_search));
@@ -10684,6 +10748,10 @@ load_directory (NemoView *view,
 	nemo_directory_ref (directory);
 	view->details->model = directory;
 	nemo_directory_unref (old_directory);
+    g_clear_pointer (&view->details->recent_files, g_hash_table_destroy);
+    if (nemo_directory_is_nemo_recent (directory)) {
+        view->details->recent_files = g_hash_table_new (g_direct_hash, g_direct_equal);
+    }
 
 	old_file = view->details->directory_as_file;
 	view->details->directory_as_file =
@@ -10725,6 +10793,28 @@ load_directory (NemoView *view,
 	view->details->file_changed_handler_id = g_signal_connect
 		(view->details->directory_as_file, "changed",
 		 G_CALLBACK (file_changed_callback), view);
+}
+
+static void
+system_recent_error (NemoDirectory *directory, GError *error, NemoView *view)
+{
+    if (view->details->system_recent == directory) {
+        view->details->slot->recent_service_failed = TRUE;
+        nemo_window_slot_update_recent_bar (view->details->slot);
+    }
+}
+
+static void
+monitor_system_recent (NemoView *view)
+{
+    if (view->details->system_recent || !nemo_recent_system_available () ||
+        view->details->slot->recent_service_failed) return;
+
+    NemoDirectory *directory = nemo_directory_get_by_uri ("recent:///");
+    view->details->system_recent = directory;
+    g_signal_connect (directory, "load_error", G_CALLBACK (system_recent_error), view);
+    nemo_view_add_subdirectory (view, directory);
+    nemo_directory_unref (directory);
 }
 
 static void
@@ -10798,6 +10888,9 @@ finish_loading (NemoView *view)
 	view->details->files_changed_handler_id = g_signal_connect
 		(view->details->model, "files_changed",
 		 G_CALLBACK (files_changed_callback), view);
+    if (view->details->recent_files) {
+        monitor_system_recent (view);
+    }
 }
 
 static void
@@ -11000,6 +11093,13 @@ real_is_read_only (NemoView *view)
 gboolean
 nemo_view_should_show_file (NemoView *view, NemoFile *file)
 {
+    if (view->details->recent_files &&
+        !nemo_recent_matches (view->details->slot->recent_filter,
+                              file->details->directory != view->details->model,
+                              nemo_file_is_directory (file))) {
+        return FALSE;
+    }
+
     if (!nemo_file_should_show (file,
                                 view->details->show_hidden_files,
                                 view->details->show_foreign_files))
@@ -11321,6 +11421,14 @@ filter_key_widget_key_press_cb (GtkWidget   *widget,
     NemoFilterBar *bar = get_filter_bar (view);
 
     if (bar == NULL || !filter_allowed (view) || !nemo_filter_bar_has_preedit (bar)) {
+        if (view->details->recent_files && event->keyval == GDK_KEY_ISO_Left_Tab &&
+            (event->state & gtk_accelerator_get_default_mod_mask ()) == GDK_SHIFT_MASK) {
+            NemoWindowSlot *slot = view->details->slot;
+            if (slot->recent_buttons[slot->recent_filter]) {
+                gtk_widget_grab_focus (slot->recent_buttons[slot->recent_filter]);
+                return TRUE;
+            }
+        }
         if (nemo_filter_bar_is_navigation_key (event->keyval)) {
             g_clear_pointer (&view->details->typeahead_text, g_free);
         }
@@ -11517,6 +11625,9 @@ nemo_view_apply_filter (NemoView *view)
     }
 
     all_files = nemo_directory_get_file_list (directory);
+    if (view->details->system_recent) {
+        all_files = g_list_concat (all_files, nemo_directory_get_file_list (view->details->system_recent));
+    }
 
     g_signal_emit (view, signals[BEGIN_FILE_CHANGES], 0);
 
@@ -11531,6 +11642,26 @@ nemo_view_apply_filter (NemoView *view)
     g_signal_emit (view, signals[END_FILE_CHANGES], 0);
 
     nemo_file_list_free (all_files);
+}
+
+void
+nemo_view_update_recent_filter (NemoView *view)
+{
+    if (!view->details->recent_files) return;
+
+    if (view->details->slot->recent_filter == NEMO_RECENT_SYSTEM) {
+        monitor_system_recent (view);
+    }
+    g_clear_pointer (&view->details->typeahead_text, g_free);
+    nemo_view_apply_filter (view);
+    /* GtkTreeView can move the cursor to a neighbour when a row disappears. */
+    nemo_view_set_selection (view, NULL);
+    if (view->details->system_recent &&
+        (view->details->slot->recent_service_failed || !nemo_recent_system_available ())) {
+        nemo_view_remove_subdirectory (view, view->details->system_recent);
+    }
+    schedule_update_status (view);
+    schedule_update_menus (view);
 }
 
 static gboolean

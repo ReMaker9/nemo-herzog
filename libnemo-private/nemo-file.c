@@ -2609,6 +2609,11 @@ update_info_internal (NemoFile *file,
 
 	atime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_ACCESS);
     guint32 atime_usec = g_file_info_get_attribute_uint32 (info, G_FILE_ATTRIBUTE_TIME_ACCESS_USEC);
+    if (nemo_file_is_in_recent (file) && !nemo_directory_is_nemo_recent (file->details->directory)) {
+        /* GVfs returns the target's filesystem times alongside the recent entry. */
+        atime = g_file_info_get_attribute_int64 (info, G_FILE_ATTRIBUTE_RECENT_MODIFIED);
+        atime_usec = 0;
+    }
 	ctime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_CHANGED);
     mtime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_MODIFIED);
 	btime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_CREATED);
@@ -3466,7 +3471,7 @@ nemo_file_compare_for_sort (NemoFile *file_1,
      * them before applying the normal folder, favorite and pin priorities. */
     if ((sort_type == NEMO_FILE_SORT_BY_ATIME || sort_type == NEMO_FILE_SORT_BY_MTIME) &&
         file_1->details->directory == file_2->details->directory &&
-        nemo_directory_is_nemo_recent (file_1->details->directory)) {
+        nemo_file_is_in_recent (file_1)) {
         result = compare_by_time (file_1, file_2, NEMO_DATE_TYPE_ACCESSED);
         if (result == 0) {
             result = (int) file_1->details->atime_usec - (int) file_2->details->atime_usec;

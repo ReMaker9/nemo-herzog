@@ -42,7 +42,6 @@
 #include <libnemo-private/nemo-progress-info-manager.h>
 #include <libnemo-private/nemo-mount-operation.h>
 #include <libnemo-private/nemo-trash-monitor.h>
-#include <libnemo-private/nemo-recent.h>
 #include <libnemo-private/nemo-icon-names.h>
 #include <libnemo-private/nemo-cell-renderer-disk.h>
 #include <libnemo-private/nemo-places-tree-view.h>
@@ -1089,12 +1088,10 @@ update_places (NemoPlacesSidebar *sidebar)
         g_free (desktop_path);
     }
 
-    if (nemo_recent_is_enabled ()) {
-        cat_iter = add_place (sidebar, PLACES_BUILT_IN, SECTION_COMPUTER,
-                              _("Recently Used"), "document-open-recent-symbolic",
-                              NEMO_RECENT_URI, NULL, NULL, NULL, -1,
-                              _("Files and folders recently opened in Nemo"), cat_iter);
-    }
+    cat_iter = add_place (sidebar, PLACES_BUILT_IN, SECTION_COMPUTER,
+                          _("Recently Used"), "document-open-recent-symbolic",
+                          NEMO_RECENT_URI, NULL, NULL, NULL, -1,
+                          _("Recently opened files and folders"), cat_iter);
 
     /* add bookmarks */
     bookmark_count = nemo_bookmark_list_length (sidebar->bookmarks);
@@ -1144,24 +1141,6 @@ update_places (NemoPlacesSidebar *sidebar)
                                   NULL, NULL, NULL, 0,
                                   _("Favorite files"), cat_iter);
 
-            sidebar->bottom_bookend_uri = g_strdup (mount_uri);
-        }
-    }
-
-    gboolean recent_enabled;
-    recent_enabled = g_settings_get_boolean (cinnamon_privacy_preferences,
-                                             NEMO_PREFERENCES_RECENT_ENABLED);
-
-    if (recent_enabled && eel_vfs_supports_uri_scheme ("recent")) {
-        mount_uri = (char *)"recent:///"; /* No need to strdup */
-        icon = NEMO_ICON_SYMBOLIC_FOLDER_RECENT;
-        cat_iter = add_place (sidebar, PLACES_BUILT_IN,
-                              SECTION_COMPUTER,
-                              _("Recent"), icon, mount_uri,
-                              NULL, NULL, NULL, 0,
-                              _("Recent files"), cat_iter);
-
-        if (sidebar->bottom_bookend_uri == NULL) {
             sidebar->bottom_bookend_uri = g_strdup (mount_uri);
         }
     }
@@ -4772,12 +4751,6 @@ nemo_places_sidebar_init (NemoPlacesSidebar *sidebar)
 	g_signal_connect_swapped (nemo_desktop_preferences, "changed::" NEMO_PREFERENCES_SHOW_DESKTOP,
 				  G_CALLBACK(desktop_setting_changed_callback),
 				  sidebar);
-
-    g_signal_connect_object (cinnamon_privacy_preferences, "changed::" NEMO_PREFERENCES_RECENT_MAX_AGE,
-                             G_CALLBACK (desktop_setting_changed_callback), sidebar, G_CONNECT_SWAPPED);
-    g_signal_connect_swapped (cinnamon_privacy_preferences, "changed::" NEMO_PREFERENCES_RECENT_ENABLED,
-                  G_CALLBACK(desktop_setting_changed_callback),
-                  sidebar);
 
 	g_signal_connect_object (nemo_trash_monitor_get (),
 				 "trash_state_changed",
