@@ -242,6 +242,10 @@
     <key name="network-trusted" type="as"><default>[]</default></key>
     <key name="network-notices" type="b"><default>true</default></key>
     <key name="network-discovery" type="b"><default>true</default></key>
+    <key name="recent-folder-viewer" enum="org.nemo.FolderView">
+      <default>'list-view'</default>
+      <summary>View used for recently opened files and folders</summary>
+    </key>
     <key name="recent-days" type="u">
       <range min="1" max="365"/>
       <default>14</default>

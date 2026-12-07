@@ -18,6 +18,13 @@ Filter. **←** und **→** wechseln den Filter. **Tab**, **Eingabe** oder **Esc
 führen zurück zur Dateiansicht. Bei wenig Platz bleiben die Symbole, Tooltips
 und Namen für Hilfstechnologien verfügbar.
 
+Der Verlauf startet in der Listenansicht. Die zuletzt gewählte Listen-, Symbol-
+oder Kompaktansicht bleibt pro Benutzer über Ordnerwechsel und Neustarts
+hinweg erhalten. Alle vier Filter teilen sich die Ansicht und die Gruppierung.
+Die Filterauswahl bleibt pro Reiter und Fensterhälfte getrennt. Für die
+Gruppierung gelten die Optionen zum Speichern der Gruppierung und des
+Aufklappzustands. Die Standardansicht normaler Ordner bleibt unverändert.
+
 Die Listenansicht zeigt standardmäßig Name, zuletzt geöffnet, Speicherort,
 Dateityp und Größe. Bereits gewählte Spalten bleiben erhalten. Der Speicherort
 unterscheidet gleichnamige Dateien. Bei chronologischer Sortierung entscheidet

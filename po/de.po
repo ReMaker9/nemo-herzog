@@ -1250,3 +1250,7 @@ msgstr "Vergleich beenden"
 #: src/nemo-window-menus.c
 msgid "Comparison Settings"
 msgstr "Vergleichseinstellungen"
+
+#: libnemo-private/org.nemo.gschema.xml
+msgid "View used for recently opened files and folders"
+msgstr "Ansicht für zuletzt geöffnete Dateien und Ordner"

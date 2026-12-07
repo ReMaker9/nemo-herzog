@@ -99,24 +99,28 @@ nemo_global_preferences_set_text_viewer (const char *mime_type, GAppInfo *applic
                           g_variant_dict_end (&dict));
 }
 
+static const char * const folder_viewers[] = {
+    [NEMO_DEFAULT_FOLDER_VIEWER_ICON_VIEW] = NEMO_ICON_VIEW_IID,
+    [NEMO_DEFAULT_FOLDER_VIEWER_COMPACT_VIEW] = NEMO_COMPACT_VIEW_IID,
+    [NEMO_DEFAULT_FOLDER_VIEWER_LIST_VIEW] = NEMO_LIST_VIEW_IID
+};
+
 char *
-nemo_global_preferences_get_default_folder_viewer_preference_as_iid (void)
+nemo_global_preferences_get_folder_viewer_as_iid (const char *key)
 {
-	int preference_value;
-	const char *viewer_iid;
+    guint viewer = g_settings_get_enum (nemo_preferences, key);
+    return g_strdup (viewer < G_N_ELEMENTS (folder_viewers) ? folder_viewers[viewer] : NEMO_ICON_VIEW_IID);
+}
 
-	preference_value =
-		g_settings_get_enum (nemo_preferences, NEMO_PREFERENCES_DEFAULT_FOLDER_VIEWER);
-
-	if (preference_value == NEMO_DEFAULT_FOLDER_VIEWER_LIST_VIEW) {
-		viewer_iid = NEMO_LIST_VIEW_IID;
-	} else if (preference_value == NEMO_DEFAULT_FOLDER_VIEWER_COMPACT_VIEW) {
-		viewer_iid = NEMO_COMPACT_VIEW_IID;
-	} else {
-		viewer_iid = NEMO_ICON_VIEW_IID;
-	}
-
-	return g_strdup (viewer_iid);
+void
+nemo_global_preferences_set_folder_viewer_from_iid (const char *key, const char *id)
+{
+    for (guint i = 0; i < G_N_ELEMENTS (folder_viewers); i++) {
+        if (g_str_equal (id, folder_viewers[i])) {
+            g_settings_set_enum (nemo_preferences, key, i);
+            return;
+        }
+    }
 }
 
 gboolean

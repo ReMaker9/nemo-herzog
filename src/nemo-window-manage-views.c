@@ -944,30 +944,24 @@ got_file_info_for_view_selection_callback (NemoFile *file,
 
 		mimetype = nemo_file_get_mime_type (file);
 
-		/* Look in metadata for view */
-		if (nemo_global_preferences_get_inherit_folder_viewer_preference ()) {
-        if (nemo_global_preferences_get_ignore_view_metadata ()) {
-        view_id = g_strdup (nemo_window_get_ignore_meta_view_id (window));
-        } else {
-            parent_file = file;
-            nemo_file_ref(parent_file); // Do this once for the initial file
+        /* The virtual history has no writable GVfs folder metadata. */
+        if (g_file_has_uri_scheme (location, NEMO_RECENT_SCHEME)) {
+            view_id = nemo_global_preferences_get_folder_viewer_as_iid (NEMO_PREFERENCES_RECENT_FOLDER_VIEWER);
+        } else if (nemo_global_preferences_get_ignore_view_metadata ()) {
+            view_id = g_strdup (nemo_window_get_ignore_meta_view_id (window));
+        } else if (nemo_global_preferences_get_inherit_folder_viewer_preference ()) {
+            parent_file = nemo_file_ref (file);
             while (parent_file) {
                 view_id = nemo_file_get_metadata (parent_file, NEMO_METADATA_KEY_DEFAULT_VIEW, NULL);
-                tmp = nemo_file_get_parent (parent_file);
-                nemo_file_unref(parent_file);
-                if (view_id != NULL) {
-                    parent_file = NULL;
-                } else {
-                    parent_file = tmp;
-                }
+                tmp = view_id ? NULL : nemo_file_get_parent (parent_file);
+                nemo_file_unref (parent_file);
+                parent_file = tmp;
             }
+        } else {
+            view_id = nemo_file_get_metadata (file, NEMO_METADATA_KEY_DEFAULT_VIEW, NULL);
         }
-    } else {
-        view_id = nemo_global_preferences_get_ignore_view_metadata () ? g_strdup (nemo_window_get_ignore_meta_view_id (window)) :
-                                                                        nemo_file_get_metadata (file, NEMO_METADATA_KEY_DEFAULT_VIEW, NULL);
-    }
 
-    if (view_id != NULL &&
+        if (view_id != NULL &&
 		    !nemo_view_factory_view_supports_uri (view_id,
 							      location,
 							      nemo_file_get_file_type (file),
@@ -987,7 +981,7 @@ got_file_info_for_view_selection_callback (NemoFile *file,
             } else if (eel_uri_is_desktop (uri)) {
                 view_id = nemo_global_preferences_get_desktop_iid ();
             } else {
-                view_id = nemo_global_preferences_get_default_folder_viewer_preference_as_iid ();
+                view_id = nemo_global_preferences_get_folder_viewer_as_iid (NEMO_PREFERENCES_DEFAULT_FOLDER_VIEWER);
             }
 
             g_free (uri);
@@ -1910,7 +1904,9 @@ nemo_window_slot_set_content_view (NemoWindowSlot *slot,
 
 	file = nemo_file_get (slot->location);
 
-    if (nemo_global_preferences_get_ignore_view_metadata ()) {
+    if (g_file_has_uri_scheme (slot->location, NEMO_RECENT_SCHEME)) {
+        nemo_global_preferences_set_folder_viewer_from_iid (NEMO_PREFERENCES_RECENT_FOLDER_VIEWER, id);
+    } else if (nemo_global_preferences_get_ignore_view_metadata ()) {
         nemo_window_set_ignore_meta_view_id (nemo_window_slot_get_window (slot), id);
     } else {
         nemo_file_set_metadata (file, NEMO_METADATA_KEY_DEFAULT_VIEW, NULL, id);

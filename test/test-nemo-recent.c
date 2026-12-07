@@ -8,6 +8,27 @@
 #include <time.h>
 
 static void
+test_history_view (void)
+{
+    const char *key = NEMO_PREFERENCES_RECENT_FOLDER_VIEWER;
+    const char *views[] = { NEMO_ICON_VIEW_IID, NEMO_COMPACT_VIEW_IID, NEMO_LIST_VIEW_IID };
+    nemo_global_preferences_init ();
+    g_settings_set_enum (nemo_preferences, NEMO_PREFERENCES_DEFAULT_FOLDER_VIEWER,
+                         NEMO_DEFAULT_FOLDER_VIEWER_ICON_VIEW);
+    for (guint i = 0; i < G_N_ELEMENTS (views); i++) {
+        nemo_global_preferences_set_folder_viewer_from_iid (key, views[i]);
+        g_autofree char *saved = nemo_global_preferences_get_folder_viewer_as_iid (key);
+        g_assert_cmpstr (saved, ==, views[i]);
+    }
+    g_autofree char *normal = nemo_global_preferences_get_folder_viewer_as_iid (NEMO_PREFERENCES_DEFAULT_FOLDER_VIEWER);
+    g_assert_cmpstr (normal, ==, NEMO_ICON_VIEW_IID);
+    nemo_global_preferences_set_folder_viewer_from_iid (key, NEMO_COMPACT_VIEW_IID);
+    g_settings_reset (nemo_preferences, key);
+    g_autofree char *reset = nemo_global_preferences_get_folder_viewer_as_iid (key);
+    g_assert_cmpstr (reset, ==, NEMO_LIST_VIEW_IID);
+}
+
+static void
 test_file_size (void)
 {
     g_autofree char *path = g_build_filename (g_get_user_data_dir (), "report.txt", NULL);
@@ -209,6 +230,7 @@ main (int argc, char **argv)
     g_test_add_func ("/recent/open-order", test_open_order);
     g_test_add_func ("/recent/system-date", test_system_date);
     g_test_add_func ("/recent/filters", test_filters);
+    g_test_add_func ("/recent/view", test_history_view);
     int result = g_test_run ();
     g_autofree char *nemo = g_build_filename (tmp, "nemo", NULL);
     g_rmdir (nemo);
