@@ -22,6 +22,8 @@ typedef struct {
 
 NemoNetwork *nemo_network_get (void);
 void nemo_network_check (gboolean refresh);
+gboolean nemo_network_classic_writable (void);
+gboolean nemo_network_set_classic_browsing (gboolean enabled);
 const NemoNetworkReport *nemo_network_report (void);
 guint nemo_network_warnings (const NemoNetworkReport *report);
 void nemo_network_evaluate (NemoNetworkReport *report, const char * const *schemes,

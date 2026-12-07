@@ -14,6 +14,7 @@ test_support (void)
     g_assert_cmpint (report.state[NET_SMB], ==, NET_AVAILABLE);
     g_assert_cmpuint (nemo_network_warnings (&report), ==, 0);
     nemo_network_evaluate (&report, schemes, TRUE, TRUE, TRUE, FALSE, TRUE, NET_AVAILABLE);
+    g_assert_cmpint (report.state[NET_CLASSIC], ==, NET_AVAILABLE);
     g_assert_cmpint (report.state[NET_WSD], ==, NET_MISSING);
     g_assert_cmpuint (nemo_network_warnings (&report), !=, 0);
     nemo_network_evaluate (&report, schemes, TRUE, FALSE, FALSE, FALSE, FALSE, NET_MISSING);
@@ -32,7 +33,8 @@ test_outages (void)
         g_assert_cmpint (report.state[NET_DNS_SD], ==, state);
         g_assert_cmpuint (nemo_network_warnings (&report), !=, 0);
     }
-    nemo_network_evaluate (&report, schemes + 2, TRUE, TRUE, TRUE, TRUE, TRUE, NET_AVAILABLE);
+    nemo_network_evaluate (&report, schemes + 2, TRUE, FALSE, TRUE, TRUE, TRUE, NET_AVAILABLE);
+    g_assert_cmpint (report.state[NET_CLASSIC], ==, NET_UNSUPPORTED);
     g_assert_cmpint (report.state[NET_BROWSER], ==, NET_UNSUPPORTED);
     g_assert_cmpint (report.state[NET_SMB], ==, NET_UNSUPPORTED);
     nemo_network_evaluate (&report, schemes, FALSE, TRUE, TRUE, FALSE, TRUE, NET_UNKNOWN);

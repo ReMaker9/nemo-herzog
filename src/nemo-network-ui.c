@@ -27,7 +27,7 @@ explanation (int feature, NemoNetworkStatus state)
     if (feature == NET_CONNECTION)
         return _("No network connection was reported. Check your cable or Wi-Fi. Local connections may still work.");
     if (feature == NET_CLASSIC && state == NET_DISABLED)
-        return _("Classic SMB browsing is off. This is normal on modern systems. You can still enter a share address.");
+        return _("You can still open shares by address. Enabling browsing lists SMB devices under Network without enabling SMB1.");
     if (state == NET_DISABLED)
         return _("Automatic display is disabled in the desktop settings. Use a known address or review your discovery settings.");
     if (state == NET_UNSUPPORTED)
@@ -63,6 +63,21 @@ missing_package (const NemoNetworkReport *report)
 }
 
 static void
+classic_clicked (GtkWidget *button, GtkWindow *parent)
+{
+    gboolean enable = nemo_network_report ()->state[NET_CLASSIC] == NET_DISABLED;
+    if (nemo_network_set_classic_browsing (enable)) {
+        gtk_widget_set_sensitive (button, FALSE);
+        return;
+    }
+
+    GtkWidget *message = gtk_message_dialog_new (parent, GTK_DIALOG_DESTROY_WITH_PARENT,
+        GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, _("Could not change the Windows browsing setting for your account."));
+    g_signal_connect (message, "response", G_CALLBACK (gtk_widget_destroy), NULL);
+    gtk_widget_show (message);
+}
+
+static void
 render_report (NemoNetwork *network, GtkWidget *dialog)
 {
     GtkGrid *grid = g_object_get_data (G_OBJECT (dialog), "grid");
@@ -80,12 +95,20 @@ render_report (NemoNetwork *network, GtkWidget *dialog)
         GtkWidget *label = wrap_label (_(features[i]), 32);
         gtk_widget_set_hexpand (label, TRUE);
         gtk_grid_attach (grid, label, 1, row, 1, 1);
-        gtk_grid_attach (grid, wrap_label (_(states[status]), 24), 2, row++, 1, 1);
+        gtk_grid_attach (grid, wrap_label (_(states[status]), 24), 2, row, 1, 1);
+        if (i == NET_CLASSIC && (status == NET_DISABLED || status == NET_AVAILABLE) &&
+            nemo_network_classic_writable ()) {
+            GtkWidget *button = gtk_button_new_with_label (status == NET_DISABLED ? _("Enable") : _("Disable"));
+            gtk_widget_set_tooltip_text (button, _("This desktop setting applies to all applications using GVfs in your account."));
+            g_signal_connect (button, "clicked", G_CALLBACK (classic_clicked), dialog);
+            gtk_grid_attach (grid, button, 3, row, 1, 1);
+        }
+        row++;
         const char *text = explanation (i, status);
         if (text) {
             label = wrap_label (text, 62);
             gtk_style_context_add_class (gtk_widget_get_style_context (label), "dim-label");
-            gtk_grid_attach (grid, label, 1, row++, 2, 1);
+            gtk_grid_attach (grid, label, 1, row++, 3, 1);
         }
     }
     if (row == 0) gtk_grid_attach (grid, wrap_label (_("All checks passed."), 60), 0, 0, 3, 1);

@@ -8,6 +8,7 @@ struct _NemoNetwork {
     NemoNetworkReport report;
     gint64 checked;
     gboolean checking;
+    gboolean recheck;
     NemoNetworkStatus browser;
     guint users;
     guint debounce;
@@ -71,7 +72,7 @@ nemo_network_evaluate (NemoNetworkReport *report, const char * const *schemes,
     for (int i = NET_BROWSER; i < NET_N_FEATURES; i++) {
         state[i] = g_strv_contains (schemes, protocols[i]) ? NET_AVAILABLE : NET_UNSUPPORTED;
     }
-    if (!classic) state[NET_CLASSIC] = NET_DISABLED;
+    if (!classic && state[NET_SMB] == NET_AVAILABLE) state[NET_CLASSIC] = NET_DISABLED;
     if (!wsd) state[NET_WSD] = NET_DISABLED;
     else if (state[NET_WSD] == NET_AVAILABLE && !helper) state[NET_WSD] = NET_MISSING;
     if (!dns_sd) state[NET_DNS_SD] = NET_DISABLED;
@@ -91,15 +92,29 @@ nemo_network_warnings (const NemoNetworkReport *report)
     return flags;
 }
 
-static gboolean
-display_enabled (const char *schema_id, const char *key)
+static GSettings *
+display_settings (const char *schema_id, const char *key)
 {
     GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
     g_autoptr(GSettingsSchema) schema = g_settings_schema_source_lookup (source, schema_id, TRUE);
-    if (!schema || !g_settings_schema_has_key (schema, key)) return TRUE;
-    g_autoptr(GSettings) settings = g_settings_new_full (schema, NULL, NULL);
+    if (!schema || !g_settings_schema_has_key (schema, key)) return NULL;
+    return g_settings_new_full (schema, NULL, NULL);
+}
+
+static gboolean
+display_enabled (const char *schema_id, const char *key)
+{
+    g_autoptr(GSettings) settings = display_settings (schema_id, key);
+    if (!settings) return TRUE;
     g_autofree char *mode = g_settings_get_string (settings, key);
     return !g_str_equal (mode, "disabled");
+}
+
+gboolean
+nemo_network_classic_writable (void)
+{
+    g_autoptr(GSettings) settings = display_settings ("org.gnome.system.smb", "display-mode");
+    return settings && g_settings_is_writable (settings, "display-mode");
 }
 
 static NemoNetworkStatus
@@ -157,6 +172,11 @@ support_ready (GObject *source, GAsyncResult *result, gpointer data)
     NemoNetwork *self = NEMO_NETWORK (source);
     g_autofree NemoNetworkReport *report = g_task_propagate_pointer (G_TASK (result), NULL);
     self->checking = FALSE;
+    if (self->recheck) {
+        self->recheck = FALSE;
+        nemo_network_check (TRUE);
+        return;
+    }
     if (report) {
         gboolean restored = (self->report.state[NET_WSD] == NET_MISSING && report->state[NET_WSD] == NET_AVAILABLE) ||
                             (self->report.state[NET_DNS_SD] == NET_MISSING && report->state[NET_DNS_SD] == NET_AVAILABLE);
@@ -272,6 +292,21 @@ announcements_changed (NemoNetwork *self)
 {
     if (!self->users || self->debounce) return;
     self->debounce = g_timeout_add (650, refresh_later, self);
+}
+
+gboolean
+nemo_network_set_classic_browsing (gboolean enabled)
+{
+    NemoNetwork *self = nemo_network_get ();
+    g_autoptr(GSettings) settings = display_settings ("org.gnome.system.smb", "display-mode");
+    if (!settings || !g_settings_set_string (settings, "display-mode", enabled ? "merged" : "disabled"))
+        return FALSE;
+
+    /* An in-flight check may already have read the old display mode. */
+    if (self->checking) self->recheck = TRUE;
+    else nemo_network_check (TRUE);
+    announcements_changed (self);
+    return TRUE;
 }
 
 static void

@@ -582,8 +582,24 @@ msgid "No network connection was reported. Check your cable or Wi-Fi. Local conn
 msgstr "Es wurde keine Netzwerkverbindung gemeldet. Bitte Netzwerkkabel oder WLAN prüfen. Lokale Verbindungen können weiterhin funktionieren."
 
 #: src/nemo-network-ui.c:33
-msgid "Classic SMB browsing is off. This is normal on modern systems. You can still enter a share address."
-msgstr "Die klassische SMB-Anzeige ist ausgeschaltet. Das ist auf modernen Systemen üblich. Bekannte Freigaben lassen sich weiterhin direkt öffnen."
+msgid "You can still open shares by address. Enabling browsing lists SMB devices under Network without enabling SMB1."
+msgstr "Freigaben lassen sich weiterhin direkt öffnen. Die Anzeige listet SMB-Geräte unter „Netzwerk“ auf, ohne SMB1 zu aktivieren."
+
+#: src/nemo-network-ui.c
+msgid "Enable"
+msgstr "Aktivieren"
+
+#: src/nemo-network-ui.c
+msgid "Disable"
+msgstr "Deaktivieren"
+
+#: src/nemo-network-ui.c
+msgid "This desktop setting applies to all applications using GVfs in your account."
+msgstr "Diese Einstellung gilt für alle Programme deines Benutzerkontos, die GVfs verwenden."
+
+#: src/nemo-network-ui.c
+msgid "Could not change the Windows browsing setting for your account."
+msgstr "Die Windows-Netzwerkanzeige konnte für dein Benutzerkonto nicht geändert werden."
 
 #: src/nemo-network-ui.c:35
 msgid "Automatic display is disabled in the desktop settings. Use a known address or review your discovery settings."

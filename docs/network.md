@@ -38,11 +38,19 @@ Die Bilder stammen aus einem isolierten GTK-Test mit simulierten Geräten.
 
 ![Diagnose bei fehlendem wsdd und ausgeschalteter klassischer SMB-Anzeige](screenshots/network-diagnostics.png)
 
+Neben **Klassische Windows-Netzwerkanzeige** blendet **Aktivieren** die von
+GVfs erkannten SMB-Geräte direkt unter **Netzwerk** ein. **Deaktivieren**
+schaltet diese Anzeige wieder aus. Die Schaltfläche erscheint bei verfügbarer
+SMB-Unterstützung und einer änderbaren Desktop-Einstellung. Die Auswahl gilt
+für alle Programme des eigenen Benutzerkontos, die GVfs verwenden. Sie ändert
+den Anzeigemodus zwischen `merged` und `disabled`. SMB1 wird dadurch nicht
+aktiviert. Direkte Freigabeadressen funktionieren unabhängig von der Anzeige.
+
 | Befund | Bedeutung |
 | --- | --- |
 | Keine Geräte gefunden | Die Abfrage ergab keine Geräte. Daraus folgt kein Installationshinweis. |
 | Keine Netzwerkverbindung | Der Netzwerkmonitor meldet keine Verbindung. Ein lokales Netz kann trotzdem erreichbar sein. |
-| Deaktiviert | Eine Desktop-Einstellung schaltet diese Anzeige aus. Nemo lässt sie unverändert. |
+| Deaktiviert | Eine Desktop-Einstellung schaltet diese Anzeige aus. Die Prüfung allein ändert sie nicht. |
 | Nicht unterstützt | Das passende URI-Schema fehlt in GIO. Der Paketstatus lässt sich daraus allein nicht ableiten. |
 | Nicht installiert | Der benötigte Helfer fehlt nach den lokal verfügbaren Hinweisen. |
 | Nicht erreichbar oder eingeschränkt | Ein Backend oder Dienst antwortet nicht wie erwartet oder ist noch nicht bereit. |
