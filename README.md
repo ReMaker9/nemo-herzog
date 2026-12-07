@@ -1,303 +1,305 @@
-# Nemo für Linux Mint · Erweiterungen von ReMaker9
+# Nemo for Linux Mint · Enhancements by ReMaker9
 
-Diese eigenständige Weiterentwicklung von [Linux Mints Dateimanager Nemo](https://github.com/linuxmint/nemo) basiert auf **Nemo 6.8.5** für Cinnamon. Du kannst zum Beispiel mit `Ku` zum Kundenordner springen, zuletzt geöffnete Dateien wiederfinden oder vor einer Sicherung zwei Ordner miteinander vergleichen.
+**English** · [Deutsch](README.de.md)
 
-![Zwei Ordner in Nemo mit den Ergebnissen des Vergleichs. Bericht.txt ist links neuer, Kunden.txt liegt nur links und Notizen.txt nur rechts.](docs/screenshots/compare.png)
+This independent version of [Linux Mint’s Nemo file manager](https://github.com/linuxmint/nemo) is based on **Nemo 6.8.5** for Cinnamon. Type `Cl` to jump to your Clients folder, find a file you opened yesterday, or compare two folders before updating a backup.
 
-Mit <kbd>F3</kbd> öffnest du die geteilte Ansicht. Die Spalte **Vergleich** zeigt, wo sich die beiden Ordner unterscheiden.
+![Nemo showing the Office and Backup folders side by side. Report.txt is newer on the left, Clients.txt exists only on the left, and Notes.txt exists only on the right.](docs/screenshots/en/compare.png)
 
-## Was ist neu?
+Press <kbd>F3</kbd> to open a second pane. The **Comparison** column shows how the folders differ.
 
-| Funktion | So probierst du sie aus |
+## What’s new
+
+| Feature | Try it |
 | --- | --- |
-| [Schnellauswahl](#schnellauswahl) | `K`, `Ku` oder denselben Namensanfang mehrmals tippen |
-| [Ansichten und Zoom](#ansichten-und-zoom) | <kbd>Strg</kbd> halten und am Mausrad drehen |
-| [Gruppierung](#gruppierung) | **Ansicht → Gruppieren nach** öffnen |
-| [Zuletzt verwendet](#zuletzt-verwendet) | Auf das Uhrensymbol in der Seitenleiste klicken |
-| [Programme und Installationspakete](#programme-und-installationspakete) | Eine EXE, ein Skript oder ein Paket doppelt anklicken |
-| [Netzwerk](#netzwerk) | **Netzwerk** in der Seitenleiste öffnen und auf **ⓘ** klicken |
-| [Vergleich und Synchronisierung](#vergleich-und-synchronisierung) | <kbd>F3</kbd> drücken und links und rechts je einen Ordner öffnen |
+| [Type to select](#type-to-select) | Type the first few letters of a name. Repeat them to select the next match. |
+| [Views and zoom](#views-and-zoom) | Hold <kbd>Ctrl</kbd> and turn the mouse wheel. |
+| [File groups](#file-groups) | Open **View → Group by**. |
+| [Recently Used](#recently-used) | Click the clock in the sidebar. |
+| [Programs and installers](#programs-and-installers) | Double-click an EXE, a script, or a software package. |
+| [Network](#network) | Open **Network** in the sidebar and click **ⓘ**. |
+| [Folder comparison and synchronization](#folder-comparison-and-synchronization) | Press <kbd>F3</kbd> and open a different folder in each pane. |
 
-Die aufklappbaren Abschnitte enthalten weitere Bildschirmaufnahmen und die zugehörigen Einstellungen. Alle Aufnahmen stammen aus der deutschsprachigen Anwendung mit Beispieldateien und simulierten Netzwerkgeräten.
+Expand the sections below for more screenshots and settings. The screenshots use sample files and simulated network devices.
 
-## Schnellauswahl
+## Type to select
 
-Klicke in den Dateibereich und tippe den Anfang eines Namens. Die übrigen Einträge bleiben sichtbar. Nemo berücksichtigt zuerst Ordner und danach Dateien. Groß- und Kleinschreibung spielen dabei keine Rolle.
+Click in the file pane and start typing. Nemo selects the first matching name and keeps the rest of the folder visible. It checks folders first, then files, and ignores case.
 
-| Eingabe | Auswahl im Beispielordner |
+| Type | Selected item in the example |
 | --- | --- |
-| `K` | Der erste passende Ordner **Karten** |
-| `Ku` | Der Ordner **Kunden** |
-| `KuKu` | Der nächste Treffer **Kundenliste.ods** |
-| `KuKuKu` | Die Datei **Kundenxy.txt** |
+| `C` | **Cards**, the first folder starting with C |
+| `Cl` | The **Clients** folder |
+| `ClCl` | **ClientList.ods**, the next match |
+| `ClClCl` | **Clients.txt** |
 
-![Nach der Eingabe von Ku ist der Ordner Kunden in der vollständigen Liste markiert.](docs/screenshots/typing-ku.png)
+![Typing Cl selects the Clients folder while the entire file list stays visible.](docs/screenshots/en/typing-cl.png)
 
 <details>
-<summary>Treffer durchgehen und die Eingabezeit ändern</summary>
+<summary>Cycle through matches and adjust the typing delay</summary>
 
-**Erster Treffer mit K**
+**First match** · Type `C` to select Cards.
 
-![K markiert den Ordner Karten.](docs/screenshots/typing-k.png)
+![Cards selected in List View.](docs/screenshots/en/typing-c.png)
 
-**Nächster Treffer mit erneutem Ku**
+**Next match** · Type `Cl` twice in quick succession to move from the Clients folder to ClientList.ods.
 
-![KuKu wechselt die Markierung zur Datei Kundenliste.ods.](docs/screenshots/typing-next.png)
+![The selection has moved to ClientList.ods.](docs/screenshots/en/typing-next.png)
 
-Unter **Bearbeiten → Einstellungen → Verhalten** legst du fest, wie lange Nemo auf den nächsten Tastendruck wartet. Die Vorgabe beträgt **350 ms**, einstellbar von 50 bis 5.000 ms. Deaktivierst du die Auswahl durch Tippen, filtert Nemo die Ansicht bei der Eingabe.
+Under **Edit → Preferences → Behavior**, set **Maximum pause between keys**. The default is **350 ms**. You can choose any value from 50 to 5,000 ms. Turn off **Select items by typing the start of their names** to filter the view as you type.
 
-![Verhalten mit der maximalen Pause von 350 ms und 14 Tagen Aufbewahrungsdauer.](docs/screenshots/prefs-behavior.png)
+![Behavior preferences with a 350 ms typing delay and a 14-day history.](docs/screenshots/en/prefs-behavior.png)
 
 </details>
 
-## Ansichten und Zoom
+## Views and zoom
 
-Mit **Strg + Mausrad** durchläufst du die Größen der Listenansicht, der Kompaktansicht und der Symbolansicht. In die andere Richtung geht es wieder zurück. Das Mausrad allein scrollt weiter durch den Ordner.
+Hold **Ctrl** and scroll up to move through the zoom levels in **List View**, **Compact View**, and **Icon View**. Scroll down to reverse the sequence. Scrolling without Ctrl moves through the folder as usual.
 
-Unter **Bearbeiten → Einstellungen → Ansichten → Ansichten und Größen auswählen …** kannst du bis zu **21 Stufen** kombinieren. Ein Klick auf den Namen einer Ansicht schaltet die ganze Zeile um. Wer nur Liste und Symbole nutzt, kann so die Kompaktansicht überspringen.
+Under **Edit → Preferences → Views → Choose views and sizes…**, choose from **21 zoom levels** across the three views. Click a view name to toggle the entire row. For example, clear Compact View to go straight from the list to icons.
 
-![Für jede der drei Ansichten lassen sich sieben Zoomstufen von 33 bis 400 Prozent auswählen.](docs/screenshots/zoom-levels.png)
+![A grid with seven zoom levels for each view, ranging from 33% to 400%.](docs/screenshots/en/zoom-levels.png)
 
 <details>
-<summary>Denselben Ordner in drei Ansichten ansehen</summary>
+<summary>See the same folder in all three views</summary>
 
-**Listenansicht** · Größe, Typ und Änderungsdatum stehen nebeneinander.
+**List View** puts size, type, and modification date in columns.
 
-![Der Ordner Projekte als Liste.](docs/screenshots/wheel-list.png)
+![Projects in List View.](docs/screenshots/en/wheel-list.png)
 
-**Kompaktansicht** · Die Namen laufen in Spalten von oben nach unten.
+**Compact View** fills each column from top to bottom.
 
-![Der Ordner Projekte in der Kompaktansicht.](docs/screenshots/wheel-compact.png)
+![Projects in Compact View.](docs/screenshots/en/wheel-compact.png)
 
-**Symbolansicht** · Ordner und Dateien erscheinen in einem Raster.
+**Icon View** arranges files and folders in a grid.
 
-![Der Ordner Projekte in der Symbolansicht.](docs/screenshots/wheel-icons.png)
+![Projects in Icon View.](docs/screenshots/en/wheel-icons.png)
 
-Der Wechsel ist standardmäßig aktiv. Wenn du ihn abschaltest, zoomt **Strg + Mausrad** innerhalb der aktuellen Ansicht.
+View switching is on by default. Turn off **Switch views when zooming with Ctrl + mouse wheel** to keep zooming within the current view.
 
-![Einstellungen für den Ansichtswechsel mit Strg und Mausrad.](docs/screenshots/prefs-views.png)
+![View preferences showing the switch and the button for choosing zoom levels.](docs/screenshots/en/prefs-views.png)
 
 </details>
 
-## Gruppierung
+## File groups
 
-Unter **Ansicht → Gruppieren nach** oder per Rechtsklick auf eine freie Fläche wählst du **Änderungsdatum, Erstellungsdatum, Dateityp, Dateigröße, Anfangsbuchstabe** oder **Dateiendung**. Die Sortierung innerhalb einer Gruppe bleibt unabhängig von der Reihenfolge der Gruppen.
+Open **View → Group by** or right-click an empty area of the folder. Group items by **modification date, creation date, file type, size, first letter**, or **extension**. You can reverse the group order while keeping the same sort order inside each group.
 
-![Listenansicht mit getrennten Gruppen für Ordner, Bilder, Dokumente, Tabellen und PDF-Dateien.](docs/screenshots/groups-type.png)
+![List View with separate headings for folders, images, documents, spreadsheets, and PDFs.](docs/screenshots/en/groups-type.png)
 
 <details>
-<summary>Gruppen einklappen, per Tastatur bedienen und je Ordner speichern</summary>
+<summary>Collapse groups, use the keyboard, and save settings per folder</summary>
 
-Ein Klick auf die Überschrift klappt eine Gruppe ein oder aus. Mit **Strg + Umschalt + ↑/↓** wechselst du zur nächsten Überschrift. **Eingabe** oder die **Leertaste** klappt sie um. **Strg + A** erfasst nur sichtbare Einträge.
+Click a heading to expand or collapse its group. Press **Ctrl + Shift + ↑/↓** to move between headings and **Enter** or **Space** to toggle the focused group. **Ctrl + A** selects only visible items.
 
-![Alle Gruppen sind eingeklappt. Die Anzahl der Einträge bleibt sichtbar.](docs/screenshots/groups-collapsed.png)
+![Collapsed groups show the number of items in each group.](docs/screenshots/en/groups-collapsed.png)
 
-**Nach Änderungsdatum** findest du die heute bearbeiteten Dateien auf einen Blick.
+Group by **modification date** to find files you worked on today.
 
-![Dateien in Gruppen nach ihrem Änderungsdatum.](docs/screenshots/groups-date.png)
+![The Projects folder grouped by modification date.](docs/screenshots/en/groups-date.png)
 
-Auch die **Symbolansicht** und die **Kompaktansicht** unterstützen Gruppen.
+Groups also work in **Icon View** and **Compact View**.
 
-![Dateitypgruppen mit großen Symbolen.](docs/screenshots/groups-icons.png)
+![Large icons under file type headings.](docs/screenshots/en/groups-icons.png)
 
-![Kompakte Dateigruppen in Spalten.](docs/screenshots/groups-compact.png)
+![Files grouped by type in Compact View.](docs/screenshots/en/groups-compact.png)
 
-Unter **Bearbeiten → Einstellungen → Ansichten → Gruppierung** wählst du die Vorgabe für neue Ordner. Dort kannst du die Anzahl der Einträge einblenden und die Gruppierung sowie den Aufklappzustand je Ordner speichern.
+Under **Edit → Preferences → Views → Grouping**, choose the default for new folders. You can show item counts and have Nemo remember each folder’s grouping and which groups were open.
 
-![Einstellungen für Standardgruppierung, Objektanzahl und gespeicherte Gruppen.](docs/screenshots/prefs-groups.png)
+![Grouping preferences for new folders, item counts, and saved expansion state.](docs/screenshots/en/prefs-groups.png)
 
-[Weitere Hinweise zur Gruppierung](docs/file-grouping.md)
+[Detailed grouping guide in German](docs/file-grouping.md)
 
 </details>
 
-## Zuletzt verwendet
+## Recently Used
 
-Das Uhrensymbol links öffnet den Verlauf direkt im Dateibereich. Beim Sortieren nach **Zuletzt geöffnet** stehen die neuesten Einträge oben, unabhängig davon, ob es Dateien oder Ordner sind. Die Spalte **Speicherort** hilft bei gleichnamigen Dateien. Nemo merkt sich die Ansicht, die ausgewählten Spalten und auf Wunsch die Gruppierung.
+Click the clock in the sidebar to open your history in the current tab. Sort by **Last opened** to see the newest items first, with files and folders together. **Location** distinguishes files with the same name. Nemo remembers your view, visible columns, and optional grouping.
 
-![Nemo-Verlauf mit gleichnamigen Angeboten aus zwei Ordnern, Zeitstempeln und Dateigrößen.](docs/screenshots/recent-alle.png)
+![Recently Used with two copies of Quote.txt in different locations, timestamps, and file sizes.](docs/screenshots/en/recent-all.png)
 
-**Alle**, **Ordner** und **Dateien** verwenden den persönlichen Nemo-Verlauf. **Systemweit** zeigt den gemeinsamen Desktop-Verlauf der Anwendungen desselben Benutzerkontos, sofern der Dienst verfügbar ist. Jeder Reiter und jede Fensterhälfte behält den eigenen Filter.
+**All**, **Folders**, and **Files** use your personal Nemo history. **System-wide** shows the desktop history shared by applications in your user account when that service is available. Each tab and each pane remembers its own filter.
 
 <details>
-<summary>Alle Filter, gruppierte Liste und Datenschutz</summary>
+<summary>Explore the filters, grouping, and history controls</summary>
 
-**Ordner** zeigt die besuchten Verzeichnisse.
+**Folders** shows the folders you visited.
 
-![Nur die zuletzt besuchten Ordner.](docs/screenshots/recent-ordner.png)
+![Recently visited folders.](docs/screenshots/en/recent-folders.png)
 
-**Dateien** zeigt die in Nemo geöffneten Dateien.
+**Files** shows files you opened in Nemo.
 
-![Nur die zuletzt geöffneten Dateien.](docs/screenshots/recent-dateien.png)
+![Recently opened files.](docs/screenshots/en/recent-files.png)
 
-**Systemweit** bezieht auch Einträge anderer Anwendungen ein.
+**System-wide** includes items reported by other applications.
 
-![Gemeinsamer Desktop-Verlauf des angemeldeten Benutzers im dunklen Design.](docs/screenshots/recent-systemweit.png)
+![Desktop history in the dark theme.](docs/screenshots/en/recent-system-wide.png)
 
-**Gruppierte Liste** · Auch nach einem Ordnerwechsel kannst du mit der gewählten Darstellung weiterarbeiten.
+**Grouped history** retains its layout when you leave and return.
 
-![Zuletzt verwendet mit aufgeklappten Datumsgruppen.](docs/screenshots/recent-grouped.png)
+![Recently Used with expanded date groups.](docs/screenshots/en/recent-grouped.png)
 
-Unter **Bearbeiten → Einstellungen → Verhalten** bestimmst du die Aufbewahrungsdauer des Nemo-Verlaufs. Die Vorgabe beträgt **14 Tage**, einstellbar von 1 bis 365 Tagen. Nemo berücksichtigt die Datenschutzeinstellung des Desktops.
+Under **Edit → Preferences → Behavior**, choose how long Nemo should keep your history. The default is **14 days**, adjustable from 1 to 365 days. Nemo respects the desktop’s privacy setting.
 
-Mit **Speicherort öffnen** gelangst du zum Original. **Aus Verlauf entfernen** und **Entf** entfernen den Verweis. Die Datei oder der Ordner bleibt erhalten.
+Use **Open Location** to find the original. **Remove from History** and the **Delete** key remove the history entry. The original file or folder stays in place.
 
-![Kontextmenü mit Speicherort öffnen und Aus Verlauf entfernen.](docs/screenshots/recent-menu.png)
+![The context menu offers Open Location and Remove from History.](docs/screenshots/en/recent-menu.png)
 
-**Angezeigten Verlauf leeren** betrifft den gewählten Filter. Prüfe die Rückfrage besonders bei **Systemweit**, da andere Anwendungen denselben Verlauf verwenden.
+**Clear Displayed History** applies to the selected filter. Check the confirmation carefully when using **System-wide**, since other applications share that history.
 
-![Nemo fragt vor dem Leeren des eigenen Verlaufs nach.](docs/screenshots/recent-clear.png)
+![Nemo asks for confirmation before clearing the personal history.](docs/screenshots/en/recent-clear.png)
 
-[Details zu Filtern, Speicherung und Datenschutz](docs/recent-filters.md)
+[History filters, storage, and privacy in German](docs/recent-filters.md)
 
 </details>
 
-## Programme und Installationspakete
+## Programs and installers
 
-Ein Doppelklick auf eine lokale **EXE-Datei** öffnet eine Auswahl passender Programme. Nemo bietet installiertes Wine auch dann an, wenn es im Desktop-Menü für EXE-Dateien fehlt. Weitere Programme erscheinen abhängig von den Dateizuordnungen des Systems. Über **Anderes Programm auswählen …** erreichst du die vollständige Programmauswahl.
+Double-click a local **EXE file** to choose how to open it. Nemo offers Wine when it finds it on your system, even if the desktop has no Wine entry for EXE files. Other suggestions depend on the applications registered for the file type. Use **Choose another application…** to see more options.
 
-![Windows-Programm mit Wine starten, als Archiv öffnen oder eine andere Anwendung auswählen.](docs/screenshots/open-windows.png)
+![A Windows program can be opened with Wine, Archive Manager, or another application.](docs/screenshots/en/open-windows.png)
 
-**Starte nur Programme und Installationspakete aus Quellen, denen du vertraust.** Ein angebotenes Programm garantiert noch keine Kompatibilität mit der ausgewählten Datei.
-
-<details>
-<summary>Windows-Installer, Linux-Pakete, AppImages und Linux-Programme</summary>
-
-**Windows-Installer (.msi)** · Mit installiertem Wine kannst du die Installation anstoßen.
-
-![Der MSI-Dialog bietet Mit Wine installieren an.](docs/screenshots/open-msi.png)
-
-**Debian-Pakete (.deb)** · Öffne das Paket im Paketinstallationsprogramm, um es vor der Installation zu prüfen. Für RPM-, Flatpak- und Flatpakref-Dateien hängt die Auswahl ebenfalls von den installierten Anwendungen ab.
-
-![DEB-Datei mit dem Paketinstallationsprogramm oder der Archivverwaltung öffnen.](docs/screenshots/open-deb.png)
-
-**AppImage** · Bei fehlendem Ausführungsrecht kannst du die Datei über **Ausführbar machen und starten** freigeben, sofern du die Berechtigung ändern darfst. Nemo ergänzt das Ausführungsrecht nur für den Eigentümer.
-
-![AppImage mit der Aktion Ausführbar machen und starten.](docs/screenshots/open-appimage.png)
-
-**Linux-Programm** · Für ausführbare Programme stehen der direkte Start und der Start im Terminal zur Wahl.
-
-![Linux-Programm direkt oder im Terminal starten.](docs/screenshots/open-linux.png)
-
-</details>
+**Only run programs and installers from sources you trust.** The presence of an application in the list does not guarantee that it can run a particular file.
 
 <details>
-<summary>Shell-Skripte und PHP-Dateien öffnen oder dauerhaft einem Editor zuordnen</summary>
+<summary>Windows installers, Linux packages, AppImages, and native programs</summary>
 
-**Shell-Skript ohne Ausführungsrecht** · Du kannst den Inhalt zuerst mit einem Editor prüfen. Die Berechtigung ändert sich erst mit einem Klick auf **Ausführbar machen und starten**.
+**Windows Installer packages (.msi)** · If Wine is installed, choose **Install with Wine…** to start the installer.
 
-![Eine SH-Datei anzeigen oder ausdrücklich ausführbar machen.](docs/screenshots/open-script.png)
+![Wine offered for an MSI package.](docs/screenshots/en/open-msi.png)
 
-**Ausführbares Shell-Skript** · Wähle **Im Terminal ausführen**, wenn du die Textausgabe sehen möchtest.
+**Debian packages (.deb)** · Open the package in your software installer to review it before installation. The available choices for RPM, Flatpak, and Flatpakref files also depend on the applications installed on your system.
 
-![Ausführbares Skript mit Editor, Terminal und direktem Start.](docs/screenshots/open-terminal.png)
+![A DEB file with Package Installer and Archive Manager as options.](docs/screenshots/en/open-deb.png)
 
-**Ausführbare Textdateien** · Im Modus **Jedes Mal nachfragen** wählst du beispielsweise für PHP einen Editor. Setze **Dateien dieses Typs immer so öffnen** und klicke auf **Datei mit … öffnen**. Das Häkchen merkt sich den Editor. Es gibt keine automatische Erlaubnis zum Ausführen.
+**AppImages** · If the file lacks execute permission and you can change its permissions, choose **Make executable and run**. Nemo adds execute permission for the file owner only.
 
-![PHP-Datei mit gewählter Textbearbeitung und aktivierter dauerhafter Zuordnung.](docs/screenshots/open-php.png)
+![An AppImage with the Make executable and run action.](docs/screenshots/en/open-appimage.png)
 
-Unter **Bearbeiten → Einstellungen → Verhalten → Ausführbare Textdateien** kannst du jede Zuordnung ändern, einzeln zurücksetzen oder alle gespeicherten Zuordnungen entfernen.
+**Native Linux programs** · Run the program directly or start it in a terminal.
 
-![Zwei gespeicherte Editorzuordnungen mit Ändern und Zurücksetzen.](docs/screenshots/prefs-viewers.png)
-
-</details>
-
-## Netzwerk
-
-**Netzwerk** zeigt erkannte Geräte und ihre Dateidienste. Ein Doppelklick öffnet einen einzelnen Dienst direkt. Bietet ein Gerät mehrere Dienste an, zeigt Nemo sie im selben Reiter. Mit **F5** aktualisierst du die Liste.
-
-![Netzwerk mit vier simulierten Geräten, sechs Dateidiensten und dem Informationssymbol rechts oben.](docs/screenshots/network.png)
-
-**Klassische Windows-Netzwerkanzeige einschalten** · Klicke oben rechts auf **ⓘ** und dann in der Zeile **Klassische Windows-Netzwerkanzeige** auf **Aktivieren**. Die Einstellung gilt für die GVfs-Anwendungen deines Benutzerkontos. SMB1 wird dadurch nicht aktiviert.
-
-<details>
-<summary>Gerätedienste, Seitenleiste und dunkle Ansicht</summary>
-
-**Ein Gerät mit mehreren Diensten**
-
-![Die simulierte DiskStation bietet FTP, SFTP und SMB an.](docs/screenshots/network-services.png)
-
-**Geräte in der Seitenleiste** · Unter **Bearbeiten → Einstellungen → Netzwerk** kannst du sie einblenden.
-
-![Netzwerkübersicht mit zusätzlich eingeblendeten Geräten links.](docs/screenshots/network-sidebar.png)
-
-![Netzwerk mit Seitenleiste im dunklen Design.](docs/screenshots/network-dark.png)
+![A Linux executable with Run and Run in Terminal actions.](docs/screenshots/en/open-linux.png)
 
 </details>
 
 <details>
-<summary>Diagnose, SMB-Schaltfläche, Installationshilfe und erweiterte Suche</summary>
+<summary>Open shell scripts and PHP files, or remember a preferred editor</summary>
 
-Die **Netzwerkunterstützung** prüft unter anderem Windows-Freigaben, Geräteerkennung und lokale Dienste. Die SMB-Schaltfläche erscheint, wenn das System SMB unterstützt und die Einstellung geändert werden darf.
+**Shell scripts without execute permission** · Inspect the script in an editor first. Nemo changes the permission only when you select **Make executable and run**.
 
-![Netzwerkdiagnose mit deaktivierter klassischer Windows-Anzeige und der Schaltfläche Aktivieren.](docs/screenshots/network-diagnostics.png)
+![A shell script can be viewed in Text Editor or made executable.](docs/screenshots/en/open-script.png)
 
-Nach dem Einschalten kannst du die Anzeige an derselben Stelle wieder deaktivieren. Die Windows-Geräteerkennung über WS-Discovery hat einen eigenen Status.
+**Executable shell scripts** · Choose **Run in Terminal** to see the program’s output.
 
-![Aktivierte klassische Windows-Netzwerkanzeige mit Deaktivieren.](docs/screenshots/network-enabled.png)
+![An executable shell script with editor, terminal, and direct launch options.](docs/screenshots/en/open-terminal.png)
 
-Bei erkannten fehlenden Komponenten wie **wsdd** oder **Avahi** bietet Nemo eine Installationshilfe an. Vor der Übergabe an die Softwareverwaltung fragt Nemo nach.
+**Executable text files** · With **Ask each time** selected, choose an editor for a file type such as PHP. Check **Always open files of this type this way** and click the button bearing the editor’s name. This saves the editor choice. It never authorizes automatic execution.
 
-![Rückfrage zur Installation der fehlenden Systemkomponente wsdd.](docs/screenshots/network-install.png)
+![A PHP file with Text Editor selected and the option to remember that choice checked.](docs/screenshots/en/open-php.png)
 
-Die **Erweiterte Suche** prüft mögliche Dateidienste in einem ausgewählten lokalen Netzwerk. Verwende sie nur in Netzen, die du durchsuchen darfst. Eine automatische Wiederholung erfordert die ausdrückliche Freigabe als vertrauenswürdiges Netzwerk.
+Under **Edit → Preferences → Behavior → Executable Text Files**, change or reset an individual association, or reset them all.
 
-![Erweiterte Suche mit ausgewähltem Testnetz und nicht gesetztem Vertrauenshäkchen.](docs/screenshots/network-search.png)
-
-**Bearbeiten → Einstellungen → Netzwerk** verwaltet die Erkennung, Hinweise, angezeigte Spalten, gespeicherte Verbindungen und vertrauenswürdige Netzwerke.
-
-![Netzwerkeinstellungen mit Schaltflächen für vertrauenswürdige Netzwerke und die Diagnose.](docs/screenshots/network-prefs.png)
-
-[Netzwerkdienste, Diagnose und Grenzen der Erkennung](docs/network.md)
+![Saved PHP and Python editor choices with Change and Reset buttons.](docs/screenshots/en/prefs-viewers.png)
 
 </details>
 
-## Vergleich und Synchronisierung
+## Network
 
-1. Drücke **F3** und öffne in jeder Fensterhälfte einen Ordner.
-2. Klicke auf **Verzeichnisse vergleichen**. Ein Klick auf die Zusammenfassung öffnet die Detailansicht.
-3. Wähle **Verzeichnisse synchronisieren …**, lege die Richtung fest und klicke auf **Änderungen anzeigen**.
-4. Prüfe die vorgeschlagenen Aktionen. Erst **Auswahl synchronisieren** startet die Übertragung.
+Open **Network** to see devices and their file services. Double-click a device with one service to open it directly. If a device offers several services, Nemo lists them in the current tab. Press **F5** to refresh.
 
-![Vorschau mit zwei ausgewählten Übertragungen. Unveränderte Dateien und die nur rechts vorhandenen Notizen werden übersprungen.](docs/screenshots/sync-preview.png)
+![Network showing four simulated devices, six services, and the information button in the upper right.](docs/screenshots/en/network.png)
 
-Im Beispiel wird `Bericht.txt` rechts aktualisiert und `Kunden.txt` nach rechts kopiert. Die nur rechts vorhandene Datei `Notizen.txt` bleibt erhalten. Für den Vergleich genügt GIO. Zum Übertragen benötigt Nemo **rsync** und lokal erreichbare Dateisystempfade.
+To enable **Classic Windows browsing**, click **ⓘ** in the upper right, then **Enable** next to the setting. This changes how applications using GVfs display SMB devices for your account. It does not enable SMB1.
 
 <details>
-<summary>Vergleichsdetails, Übertragungsrichtung, Konflikte und Löschschutz</summary>
+<summary>Explore device services and the network sidebar</summary>
 
-**Schnellvergleich oder exakte Prüfung** · Gleiche Größe und Änderungszeit ergeben zunächst **Vermutlich identisch**. Mit **Dateiinhalte exakt vergleichen** prüft Nemo die Inhalte.
+**Multiple services on one device**
 
-![Detailansicht mit relativen Dateinamen, Größe, Datum und Vergleichsergebnis.](docs/screenshots/compare-details.png)
+![The simulated DiskStation offers FTP, SFTP, and SMB.](docs/screenshots/en/network-services.png)
 
-**Richtung wählen** · Du kannst von links nach rechts, von rechts nach links oder in beide Richtungen synchronisieren. Für Ausschlüsse lassen sich Muster wie `*.tmp` und `.git/` angeben.
+**Devices in the sidebar** · Enable this under **Edit → Preferences → Network**.
 
-![Optionen für den Abgleich von links nach rechts.](docs/screenshots/sync-options.png)
+![Discovered devices listed in the sidebar and in the main pane.](docs/screenshots/en/network-sidebar.png)
 
-**Konflikte lösen** · Übernimm eine Seite, überspringe den Eintrag oder wähle **Beide behalten**. Bei zwei unterschiedlichen Dateiversionen entstehen dann zusätzliche Kopien mit den Endungen `.left` und `.right`.
-
-![Vorschau mit einem offenen Konflikt und den verfügbaren Entscheidungen.](docs/screenshots/sync-conflict.png)
-
-**Löschen ist standardmäßig ausgeschaltet.** Es steht nur beim Abgleich in eine Richtung zur Verfügung. Ausgewählte Löschungen sind dauerhaft und erfordern eine zusätzliche Bestätigung.
-
-![Zusätzliche Rückfrage vor dem endgültigen Löschen einer Zieldatei.](docs/screenshots/sync-confirm.png)
-
-Nach der Übertragung nennt Nemo die Zahl der abgeschlossenen Vorgänge.
-
-![Ergebnis der Synchronisierung mit zwei abgeschlossenen Vorgängen.](docs/screenshots/sync-result.png)
-
-Unter **Bearbeiten → Einstellungen → Vergleich** legst du die Vorgaben für Unterordner, Dateiinhalte, versteckte Dateien, Markierungen und Ausschlussmuster fest.
-
-![Vorgaben für den Verzeichnisvergleich.](docs/screenshots/prefs-compare.png)
-
-[Ausführliche Anleitung zum Vergleichen und Synchronisieren](docs/compare-folders.md)
+![The same network sidebar in the dark theme.](docs/screenshots/en/network-dark.png)
 
 </details>
 
-## Projekt und Tests
+<details>
+<summary>Check network support, toggle SMB browsing, and search trusted networks</summary>
 
-Diese Ausgabe wird unabhängig von Linux Mint entwickelt. Die Änderungen umfassen den Dateimanager, die Einstellungen, deutsche Übersetzungen und automatisierte Tests. Die Bildschirmaufnahmen zeigen die installierte Version unter Linux Mint 22.3 mit Cinnamon. Welche Anwendungen und Netzwerkdienste verfügbar sind, hängt vom jeweiligen System ab.
+**Network Support** checks Windows file sharing, device discovery, and local network services. The classic browsing button appears when SMB is supported and the desktop setting is writable.
 
-Im vollständigen Release-Build mit Medienvorschau, EXIF und XMP wurden **34 Tests in acht Testgruppen** ausgeführt. In einem eingerichteten Meson-Build lassen sich diese Tests so wiederholen.
+![Network Support showing Classic Windows browsing as disabled, with an Enable button.](docs/screenshots/en/network-diagnostics.png)
+
+You can turn browsing off again in the same place. Windows device discovery through WS-Discovery has its own status.
+
+![Classic Windows browsing is available, with a Disable button.](docs/screenshots/en/network-enabled.png)
+
+If a component such as **wsdd** or **Avahi** is missing, Nemo can help you install it. It asks for confirmation before opening your software manager.
+
+![A confirmation dialog for the missing wsdd component.](docs/screenshots/en/network-install.png)
+
+**Extended Search** checks for possible file services on a selected local network. Only search networks you have permission to check. To repeat the search automatically, explicitly ask Nemo to remember that network.
+
+![Extended Search with a test network selected and automatic searches turned off.](docs/screenshots/en/network-search.png)
+
+Use **Edit → Preferences → Network** to manage discovery, notices, device information, saved connections, and trusted networks.
+
+![Network preferences with controls for trusted networks and diagnostics.](docs/screenshots/en/network-prefs.png)
+
+[Network services, troubleshooting, and discovery limits in German](docs/network.md)
+
+</details>
+
+## Folder comparison and synchronization
+
+1. Press **F3** and open a different folder in each pane.
+2. Click **Compare Folders**. Click the summary to see the detailed results.
+3. Select **Synchronize Folders…**, choose a direction, and click **Preview Changes**.
+4. Review the proposed actions. Click **Synchronize Selected** to start the transfer.
+
+![The preview selects two transfers and skips the unchanged file and the notes found only on the right.](docs/screenshots/en/sync-preview.png)
+
+In this example, Nemo updates `Report.txt` and copies `Clients.txt` to the right. It leaves `Notes.txt` in place. Comparison uses GIO. Transfers require **rsync** and folders accessible through local filesystem paths.
+
+<details>
+<summary>Review differences, choose a direction, resolve conflicts, and control deletions</summary>
+
+**Quick and exact comparisons** · Matching sizes and timestamps yield **Probably identical**. Select **Compare file contents exactly** to check the contents.
+
+![Detailed results with relative paths, sizes, timestamps, and comparison status.](docs/screenshots/en/compare-details.png)
+
+**Direction** · Copy from left to right, from right to left, or in both directions. Use exclusion patterns such as `*.tmp` or `.git/` to skip specific items.
+
+![Options for a left-to-right sync.](docs/screenshots/en/sync-options.png)
+
+**Conflicts** · Choose one version, skip the item, or select **Keep both**. For two different versions of a file, Nemo keeps the originals and creates additional copies with `.left` and `.right` suffixes.
+
+![A selected conflict in Report.txt with buttons to use either version, keep both, or skip it.](docs/screenshots/en/sync-conflict.png)
+
+**Deletion is off by default.** It is available only for one-way transfers. Deleting selected destination files is permanent and requires a second confirmation.
+
+![Nemo asks before permanently deleting two selected files.](docs/screenshots/en/sync-confirm.png)
+
+After a transfer, Nemo reports how many operations completed.
+
+![Two operations completed successfully.](docs/screenshots/en/sync-result.png)
+
+Under **Edit → Preferences → Comparison**, set defaults for subfolders, file contents, hidden files, highlighting, and exclusions.
+
+![Folder comparison preferences.](docs/screenshots/en/prefs-compare.png)
+
+[Detailed comparison and synchronization guide in German](docs/compare-folders.md)
+
+</details>
+
+## Project and tests
+
+This edition is developed independently of Linux Mint. It includes changes to the file manager and preferences, German translations, and automated tests. The screenshots were taken on Linux Mint 22.3 with Cinnamon. Available applications and network services vary by system.
+
+The release build with media previews, EXIF, and XMP passed **34 tests in eight groups**. To run those tests in a configured Meson build directory named `build`, use the following command.
 
 ```sh
 meson test -C build --print-errorlogs \
@@ -305,7 +307,7 @@ meson test -C build --print-errorlogs \
   "Text viewers" Programs Network Compare
 ```
 
-Die ursprünglichen Lizenzbedingungen gelten weiter. Siehe [COPYING](COPYING), [COPYING.LIB](COPYING.LIB), [COPYING.EXTENSIONS](COPYING.EXTENSIONS) und [COPYING-DOCS](COPYING-DOCS).
+The original licenses apply. See [COPYING](COPYING), [COPYING.LIB](COPYING.LIB), [COPYING.EXTENSIONS](COPYING.EXTENSIONS), and [COPYING-DOCS](COPYING-DOCS).
 
 <details>
 <summary>Original README · Linux Mint Nemo (English)</summary>
