@@ -69,6 +69,51 @@ msgid "_Apply"
 msgstr "Ü_bernehmen"
 
 #: src/nemo-mime-actions.c
+msgid "Open this package with a software installer to review it before installation."
+msgstr "Öffne dieses Paket mit einem Installationsprogramm. Dort kannst du es vor der Installation prüfen."
+
+#: src/nemo-mime-actions.c
+msgid "Only run this Linux program if you trust its source."
+msgstr "Starte dieses Linux-Programm nur, wenn du der Quelle vertraust."
+
+#: src/nemo-mime-actions.c
+msgid "This Windows installer needs a compatible application. Only install software you trust."
+msgstr "Dieses Windows-Installationspaket benötigt ein passendes Programm. Installiere nur Software, der du vertraust."
+
+#: src/nemo-mime-actions.c
+msgid "This Windows program needs a compatible application such as Wine. Only run software you trust."
+msgstr "Für dieses Windows-Programm brauchst du eine Anwendung wie Wine. Starte nur Programme, denen du vertraust."
+
+#: src/nemo-mime-actions.c
+#, c-format
+msgid "How do you want to open “%s”?"
+msgstr "Wie möchtest du „%s“ öffnen?"
+
+#: src/nemo-mime-actions.c
+msgid "Install with Wine…"
+msgstr "Mit Wine installieren …"
+
+#: src/nemo-mime-actions.c
+msgid "Run with Wine"
+msgstr "Mit Wine starten"
+
+#: src/nemo-mime-actions.c
+msgid "Choose another application…"
+msgstr "Anderes Programm auswählen …"
+
+#: src/nemo-mime-actions.c
+msgid "This script is not executable. Only run scripts you trust."
+msgstr "Dieses Skript ist nicht ausführbar. Starte nur Skripte, denen du vertraust."
+
+#: src/nemo-mime-actions.c
+msgid "Make executable and run"
+msgstr "Ausführbar machen und starten"
+
+#: src/nemo-mime-actions.c
+msgid "Unable to start the program"
+msgstr "Das Programm konnte nicht gestartet werden"
+
+#: src/nemo-mime-actions.c
 msgid "Display _with"
 msgstr "Anzeigen _mit"
 

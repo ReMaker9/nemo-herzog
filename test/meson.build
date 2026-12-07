@@ -77,6 +77,14 @@ test('Text viewers',
   ],
 )
 
+test('Programs',
+  executable('test-nemo-program',
+    [ 'test-nemo-program.c', '../src/nemo-program.c' ],
+    include_directories: [ rootInclude ],
+    dependencies: [ gio ],
+  )
+)
+
 test('Grouping',
   executable('test-nemo-grouping',
     [ 'test-nemo-grouping.c', '../src/nemo-grouping.c' ],

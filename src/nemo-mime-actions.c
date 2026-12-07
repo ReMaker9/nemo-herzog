@@ -26,6 +26,7 @@
 #include <libnemo-private/nemo-network.h>
 
 #include "nemo-mime-actions.h"
+#include "nemo-program.h"
 
 #include "nemo-window-slot.h"
 #include "nemo-error-reporting.h"
@@ -52,18 +53,14 @@
 #include <libnemo-private/nemo-mime-application-chooser.h>
 #include <sys/stat.h>
 
-enum {
-    UNIX_PERM_USER_EXEC = S_IXUSR,
-    UNIX_PERM_GROUP_EXEC = S_IXGRP,
-    UNIX_PERM_OTHER_EXEC = S_IXOTH,
-};
-
 #define DEBUG_FLAG NEMO_DEBUG_MIME
 #include <libnemo-private/nemo-debug.h>
 
 typedef enum {
 	ACTIVATION_ACTION_LAUNCH_DESKTOP_FILE,
 	ACTIVATION_ACTION_ASK,
+	ACTIVATION_ACTION_ASK_PROGRAM,
+	ACTIVATION_ACTION_MAKE_EXECUTABLE,
 	ACTIVATION_ACTION_LAUNCH,
 	ACTIVATION_ACTION_LAUNCH_IN_TERMINAL,
 	ACTIVATION_ACTION_OPEN_IN_VIEW,
@@ -108,6 +105,7 @@ typedef struct {
 #define RESPONSE_RUN_IN_TERMINAL 1002
 #define RESPONSE_MARK_TRUSTED 1003
 #define RESPONSE_OPEN_WITH 1004
+#define RESPONSE_MAKE_EXECUTABLE 1005
 
 #define SILENT_WINDOW_OPEN_LIMIT 5
 #define SILENT_OPEN_LIMIT 5
@@ -695,6 +693,111 @@ out:
 	g_free (detail);
 }
 
+static gboolean
+can_make_executable (NemoFile *file)
+{
+    return nemo_file_is_local (file) && !nemo_file_is_symbolic_link (file) &&
+           nemo_file_can_get_permissions (file) && nemo_file_can_set_permissions (file) &&
+           !(nemo_file_get_permissions (file) & (S_IXUSR | S_ISUID | S_ISGID));
+}
+
+static void
+add_run_buttons (GtkDialog *dialog, NemoFile *file)
+{
+    if (nemo_file_can_execute (file) && nemo_file_is_executable (file)) {
+        gtk_dialog_add_button (dialog, _("Run in _Terminal"), RESPONSE_RUN_IN_TERMINAL);
+        gtk_dialog_add_button (dialog, _("_Run"), RESPONSE_RUN);
+    } else if (can_make_executable (file)) {
+        gtk_dialog_add_button (dialog, _("Make executable and run"), RESPONSE_MAKE_EXECUTABLE);
+    }
+}
+
+static void
+program_clicked (GtkWidget *button, GtkDialog *dialog)
+{
+    gtk_dialog_response (dialog, GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button), "response")));
+}
+
+static void
+add_program_button (GtkDialog *dialog, const char *label, GIcon *icon, int response)
+{
+    GtkWidget *area = gtk_message_dialog_get_message_area (GTK_MESSAGE_DIALOG (dialog));
+    GtkWidget *button = gtk_button_new_with_label (label);
+    GtkWidget *image = icon ? gtk_image_new_from_gicon (icon, GTK_ICON_SIZE_LARGE_TOOLBAR)
+                            : gtk_image_new_from_icon_name ("application-x-executable", GTK_ICON_SIZE_LARGE_TOOLBAR);
+    gtk_button_set_image (GTK_BUTTON (button), image);
+    gtk_button_set_always_show_image (GTK_BUTTON (button), TRUE);
+    g_object_set_data (G_OBJECT (button), "response", GINT_TO_POINTER (response));
+    g_signal_connect (button, "clicked", G_CALLBACK (program_clicked), dialog);
+    gtk_box_pack_start (GTK_BOX (area), button, FALSE, FALSE, 0);
+}
+
+static ActivationAction
+get_program_action (GtkWindow *parent, LaunchLocation *location, NemoProgramType type)
+{
+    NemoFile *file = location->file;
+    g_autofree char *name = nemo_file_get_display_name (file);
+    g_autofree char *mime = nemo_file_get_mime_type (file);
+    GList *apps = nemo_program_applications (type, mime);
+    const char *detail;
+
+    if (type == NEMO_PROGRAM_PACKAGE)
+        detail = _("Open this package with a software installer to review it before installation.");
+    else if (type == NEMO_PROGRAM_NATIVE)
+        detail = _("Only run this Linux program if you trust its source.");
+    else if (type == NEMO_PROGRAM_MSI)
+        detail = _("This Windows installer needs a compatible application. Only install software you trust.");
+    else
+        detail = _("This Windows program needs a compatible application such as Wine. Only run software you trust.");
+
+    GtkWidget *widget = gtk_message_dialog_new (parent, GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+        GTK_MESSAGE_QUESTION, GTK_BUTTONS_CANCEL, _("How do you want to open “%s”?"), name);
+    GtkDialog *dialog = GTK_DIALOG (widget);
+    gtk_message_dialog_format_secondary_text (GTK_MESSAGE_DIALOG (dialog), "%s", detail);
+    gtk_window_set_title (GTK_WINDOW (dialog), _("Open with"));
+
+    int count = 0;
+    for (GList *l = apps; l && count < 4; l = l->next) {
+        GAppInfo *app = l->data;
+        g_autofree char *label = NULL;
+        g_autoptr(GIcon) wine = NULL;
+        if (!g_app_info_get_id (app) && g_str_equal (g_app_info_get_name (app), "Wine")) {
+            label = g_strdup (type == NEMO_PROGRAM_MSI ? _("Install with Wine…") : _("Run with Wine"));
+            wine = g_themed_icon_new ("wine");
+        } else {
+            label = g_strdup_printf (_("Open file with %s"), g_app_info_get_display_name (app));
+        }
+        add_program_button (dialog, label, wine ? wine : g_app_info_get_icon (app), count++);
+    }
+    g_autoptr(GIcon) more = g_themed_icon_new ("system-search-symbolic");
+    add_program_button (dialog, _("Choose another application…"), more, RESPONSE_OPEN_WITH);
+    if (type == NEMO_PROGRAM_NATIVE) add_run_buttons (dialog, file);
+    gtk_dialog_set_default_response (dialog, GTK_RESPONSE_CANCEL);
+    gtk_widget_grab_focus (gtk_dialog_get_widget_for_response (dialog, GTK_RESPONSE_CANCEL));
+    gtk_widget_show_all (widget);
+    int response = gtk_dialog_run (dialog);
+    gtk_widget_destroy (widget);
+
+    if (response >= 0 && response < count) {
+        location->application = g_object_ref (g_list_nth_data (apps, response));
+    } else if (response == RESPONSE_OPEN_WITH) {
+        GtkWidget *chooser = gtk_app_chooser_dialog_new_for_content_type (parent,
+            GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, mime);
+        GtkWidget *list = gtk_app_chooser_dialog_get_widget (GTK_APP_CHOOSER_DIALOG (chooser));
+        gtk_app_chooser_widget_set_show_all (GTK_APP_CHOOSER_WIDGET (list), TRUE);
+        if (gtk_dialog_run (GTK_DIALOG (chooser)) == GTK_RESPONSE_OK)
+            location->application = gtk_app_chooser_get_app_info (GTK_APP_CHOOSER (chooser));
+        gtk_widget_destroy (chooser);
+    }
+    g_list_free_full (apps, g_object_unref);
+
+    if (location->application) return ACTIVATION_ACTION_OPEN_IN_APPLICATION;
+    if (response == RESPONSE_RUN) return ACTIVATION_ACTION_LAUNCH;
+    if (response == RESPONSE_RUN_IN_TERMINAL) return ACTIVATION_ACTION_LAUNCH_IN_TERMINAL;
+    if (response == RESPONSE_MAKE_EXECUTABLE) return ACTIVATION_ACTION_MAKE_EXECUTABLE;
+    return ACTIVATION_ACTION_DO_NOTHING;
+}
+
 static void
 open_with_selected_viewer (GtkButton *button, GtkDialog *dialog)
 {
@@ -740,18 +843,19 @@ get_executable_text_file_action (GtkWindow *parent_window, LaunchLocation *locat
 	}
 
 	file_name = nemo_file_get_display_name (file);
-	prompt = g_strdup_printf (_("Do you want to run \"%s\", or display its contents?"),
-	                            file_name);
-	detail = g_strdup_printf (_("\"%s\" is an executable text file."),
-				    file_name);
+	if (nemo_file_is_executable (file) && nemo_file_can_execute (file)) {
+		prompt = g_strdup_printf (_("Do you want to run \"%s\", or display its contents?"), file_name);
+		detail = g_strdup_printf (_("\"%s\" is an executable text file."), file_name);
+	} else {
+		prompt = g_strdup_printf (_("How do you want to open “%s”?"), file_name);
+		detail = g_strdup (_("This script is not executable. Only run scripts you trust."));
+	}
 	g_free (file_name);
 
-	dialog = eel_create_question_dialog (prompt,
-					     detail,
-					     _("Run in _Terminal"), RESPONSE_RUN_IN_TERMINAL,
-					     GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
-					     parent_window);
-	gtk_dialog_add_button (dialog, _("_Run"), RESPONSE_RUN);
+	dialog = GTK_DIALOG (gtk_message_dialog_new (parent_window, GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+	                                             GTK_MESSAGE_QUESTION, GTK_BUTTONS_CANCEL, "%s", prompt));
+	gtk_message_dialog_format_secondary_text (GTK_MESSAGE_DIALOG (dialog), "%s", detail);
+	add_run_buttons (dialog, file);
 	gtk_dialog_set_default_response (dialog, GTK_RESPONSE_CANCEL);
 
 	area = gtk_message_dialog_get_message_area (GTK_MESSAGE_DIALOG (dialog));
@@ -798,8 +902,10 @@ get_executable_text_file_action (GtkWindow *parent_window, LaunchLocation *locat
 		return ACTIVATION_ACTION_LAUNCH;
 	case RESPONSE_RUN_IN_TERMINAL:
 		return ACTIVATION_ACTION_LAUNCH_IN_TERMINAL;
+	case RESPONSE_MAKE_EXECUTABLE:
+		return ACTIVATION_ACTION_MAKE_EXECUTABLE;
 	case RESPONSE_DISPLAY:
-		return ACTIVATION_ACTION_OPEN_IN_APPLICATION;
+		return location->application ? ACTIVATION_ACTION_OPEN_IN_APPLICATION : ACTIVATION_ACTION_DO_NOTHING;
 	default:
 		return ACTIVATION_ACTION_DO_NOTHING;
 	}
@@ -836,45 +942,40 @@ nemo_mime_file_is_image (NemoFile *file) {
 }
 
 static ActivationAction
-get_activation_action (NemoFile *file, gboolean is_desktop)
+get_activation_action (NemoFile *file, gboolean is_desktop, NemoProgramType *program)
 {
-	ActivationAction action;
-	char *activation_uri;
-
 	if (nemo_file_is_nemo_link (file)) {
 		return ACTIVATION_ACTION_LAUNCH_DESKTOP_FILE;
 	}
-
-	activation_uri = nemo_file_get_activation_uri (file);
-	if (activation_uri == NULL) {
-		activation_uri = nemo_file_get_uri (file);
+	if (nemo_mime_file_opens_in_view (file) && !is_desktop) {
+		return ACTIVATION_ACTION_OPEN_IN_VIEW;
 	}
 
-	action = ACTIVATION_ACTION_DO_NOTHING;
-	if (nemo_file_is_launchable (file)) {
-		char *executable_path;
-
-		action = ACTIVATION_ACTION_LAUNCH;
-
-		executable_path = g_filename_from_uri (activation_uri, NULL, NULL);
-		if (!executable_path) {
-			action = ACTIVATION_ACTION_DO_NOTHING;
-		} else if (nemo_file_contains_text (file)) {
-			action = get_default_executable_text_file_action ();
-		}
-		g_free (executable_path);
+	g_autofree char *uri = nemo_file_get_activation_uri (file);
+	g_autofree char *path = uri ? g_filename_from_uri (uri, NULL, NULL) : NULL;
+	if (!path || nemo_file_get_file_type (file) != G_FILE_TYPE_REGULAR) {
+		return ACTIVATION_ACTION_OPEN_IN_APPLICATION;
 	}
 
-	if (action == ACTIVATION_ACTION_DO_NOTHING) {
-		if (nemo_mime_file_opens_in_view (file) && !is_desktop) {
-			action = ACTIVATION_ACTION_OPEN_IN_VIEW;
-		} else {
-			action = ACTIVATION_ACTION_OPEN_IN_APPLICATION;
-		}
-	}
-	g_free (activation_uri);
+	g_autofree char *mime = nemo_file_get_mime_type (file);
+	NemoProgramType type = nemo_program_type (nemo_file_peek_name (file), mime);
+	if (program) *program = type;
 
-	return action;
+	/* On some Windows volumes every file has execute permission. */
+	if (type != NEMO_PROGRAM_NONE && type != NEMO_PROGRAM_SHELL)
+		return ACTIVATION_ACTION_ASK_PROGRAM;
+	if (g_content_type_is_a (mime, "application/x-msdownload"))
+		return ACTIVATION_ACTION_OPEN_IN_APPLICATION;
+
+	if (nemo_file_is_launchable (file))
+		return nemo_file_contains_text (file) ? get_default_executable_text_file_action ()
+		                                      : ACTIVATION_ACTION_LAUNCH;
+
+	if (type == NEMO_PROGRAM_SHELL &&
+	    get_default_executable_text_file_action () != ACTIVATION_ACTION_OPEN_IN_APPLICATION)
+		return ACTIVATION_ACTION_ASK;
+
+	return ACTIVATION_ACTION_OPEN_IN_APPLICATION;
 }
 
 gboolean
@@ -882,7 +983,7 @@ nemo_mime_file_opens_in_external_app (NemoFile *file)
 {
   ActivationAction activation_action;
 
-  activation_action = get_activation_action (file, FALSE);
+  activation_action = get_activation_action (file, FALSE, NULL);
 
   return (activation_action == ACTIVATION_ACTION_OPEN_IN_APPLICATION);
 }
@@ -1133,6 +1234,16 @@ activate_parameters_special_free (ActivateParametersSpecial *parameters_special)
 }
 
 static void
+run_local_program (const char *path, GtkWindow *parent)
+{
+    char *argv[] = { (char *) path, NULL };
+    g_autoptr(GError) error = NULL;
+    g_autofree char *directory = g_path_get_dirname (path);
+    if (!g_spawn_async (directory, argv, NULL, G_SPAWN_DEFAULT, NULL, NULL, NULL, &error))
+        eel_show_error_dialog (_("Unable to start the program"), error->message, parent);
+}
+
+static void
 make_exec_callback (NemoFile *file,
                        GFile *res_loc,
                       GError *error,
@@ -1141,14 +1252,25 @@ make_exec_callback (NemoFile *file,
     ActivateParametersSpecial *params = (ActivateParametersSpecial *) callback_data;
 
     if (error == NULL) {
-        gchar *path = nemo_file_get_path (params->file);
-        nemo_launch_application_from_command (gtk_widget_get_screen (GTK_WIDGET (params->parent_window)),
-                                              path, FALSE, NULL);
-        g_free (path);
+        g_autofree char *path = nemo_file_get_path (file);
+        run_local_program (path, params->parent_window);
+    } else {
+        nemo_report_error_setting_permissions (file, error, params->parent_window);
     }
-    nemo_report_error_setting_permissions (file, error, NULL);
-
     activate_parameters_special_free (params);
+}
+
+static void
+make_executable_and_run (NemoFile *file, GtkWindow *parent)
+{
+    if (!can_make_executable (file)) return;
+
+    ActivateParametersSpecial *params = g_new0 (ActivateParametersSpecial, 1);
+    params->file = nemo_file_ref (file);
+    params->parent_window = parent;
+    if (parent) g_object_add_weak_pointer (G_OBJECT (parent), (gpointer *) &params->parent_window);
+    nemo_file_set_permissions (file, nemo_file_get_permissions (file) | S_IXUSR,
+                               make_exec_callback, params);
 }
 
 static void
@@ -1240,18 +1362,14 @@ unhandled_uri_response_callback (GtkDialog *dialog,
 {
     switch (response_id) {
     case RESPONSE_RUN:
-        ;
-        guint32 existing = nemo_file_get_permissions (parameters->file);
-        nemo_file_set_permissions (parameters->file,
-                                   existing | (UNIX_PERM_USER_EXEC|UNIX_PERM_GROUP_EXEC|UNIX_PERM_OTHER_EXEC),
-                                   (NemoFileOperationCallback) make_exec_callback,
-                                   parameters);
+        make_executable_and_run (parameters->file, parameters->parent_window);
+        activate_parameters_special_free (parameters);
         break;
     case RESPONSE_OPEN_WITH:
         run_open_with_dialog (parameters);
         break;
     default:
-        /* Just destroy dialog */
+        activate_parameters_special_free (parameters);
         break;
     }
     gtk_widget_destroy (GTK_WIDGET (dialog));
@@ -1316,7 +1434,7 @@ application_unhandled_uri (ActivateParameters *parameters, char *uri)
                    _("Choose a program"), RESPONSE_OPEN_WITH);
     }
 
-    if (!nemo_file_can_set_permissions (file) && enable_exec_button) {
+    if (enable_exec_button && !can_make_executable (file)) {
         GtkWidget *w = gtk_dialog_get_widget_for_response (GTK_DIALOG (dialog), RESPONSE_RUN);
         gtk_widget_set_sensitive (w, FALSE);
     }
@@ -1641,13 +1759,13 @@ activate_files (ActivateParameters *parameters)
 			continue;
 		}
 
-		action = get_activation_action (file, launch_location_is_desktop);
-		if (action == ACTIVATION_ACTION_ASK) {
-			/* Special case for executable text files, since it might be
-			 * dangerous & unexpected to launch these.
-			 */
+		NemoProgramType program = NEMO_PROGRAM_NONE;
+		action = get_activation_action (file, launch_location_is_desktop, &program);
+		if (action == ACTIVATION_ACTION_ASK_PROGRAM || action == ACTIVATION_ACTION_ASK) {
 			pause_activation_timed_cancel (parameters);
-			action = get_executable_text_file_action (parameters->parent_window, location);
+			action = action == ACTIVATION_ACTION_ASK_PROGRAM
+				? get_program_action (parameters->parent_window, location, program)
+				: get_executable_text_file_action (parameters->parent_window, location);
 			unpause_activation_timed_cancel (parameters);
 		}
 
@@ -1669,6 +1787,10 @@ activate_files (ActivateParameters *parameters)
 			break;
 		case ACTIVATION_ACTION_DO_NOTHING :
 			break;
+		case ACTIVATION_ACTION_MAKE_EXECUTABLE :
+			make_executable_and_run (file, parameters->parent_window);
+			break;
+		case ACTIVATION_ACTION_ASK_PROGRAM :
 		case ACTIVATION_ACTION_ASK :
 			g_assert_not_reached ();
 			break;
@@ -1685,8 +1807,7 @@ activate_files (ActivateParameters *parameters)
 	}
 
 	old_working_dir = NULL;
-	if (parameters->activation_directory &&
-	    (launch_files != NULL || launch_in_terminal_files != NULL)) {
+	if (parameters->activation_directory && launch_in_terminal_files != NULL) {
 		old_working_dir = g_get_current_dir ();
 		g_chdir (parameters->activation_directory);
 
@@ -1698,12 +1819,7 @@ activate_files (ActivateParameters *parameters)
 
 		uri = nemo_file_get_activation_uri (file);
 		executable_path = g_filename_from_uri (uri, NULL, NULL);
-		quoted_path = g_shell_quote (executable_path);
-
-		DEBUG ("Launching file path %s", quoted_path);
-
-		nemo_launch_application_from_command (screen, quoted_path, FALSE, NULL);
-		g_free (quoted_path);
+		run_local_program (executable_path, parameters->parent_window);
 		g_free (executable_path);
 		g_free (uri);
 

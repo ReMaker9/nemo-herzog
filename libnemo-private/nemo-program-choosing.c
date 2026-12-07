@@ -191,6 +191,9 @@ nemo_launch_application_by_uri (GAppInfo  *application,
 			nemo_recent_add_file (file, application);
 			nemo_file_unref (file);
 		}
+	} else if (error) {
+		eel_show_error_dialog (_("Unable to start the program"), error->message, parent_window);
+		g_error_free (error);
 	}
 
 	g_list_free_full (locations, g_object_unref);
