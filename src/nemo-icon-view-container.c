@@ -22,6 +22,7 @@
    Author: Michael Meeks <michael@ximian.com>
 */
 #include <config.h>
+#include "nemo-compare-dialog.h"
 #include <libnemo-private/nemo-network.h>
 
 #include "nemo-icon-view-container.h"
@@ -354,6 +355,20 @@ nemo_icon_view_container_get_icon_text (NemoIconContainer *container,
 
     if (fav_unavailable) {
         *fav_unavailable = nemo_file_is_unavailable_favorite (file);
+    }
+
+    NemoCompareItem *item = nemo_compare_lookup (NEMO_VIEW (icon_view), file);
+    if (item && *editable_text) {
+        const char *status = nemo_compare_status (item->status);
+        if (use_additional && !nemo_icon_view_is_compact (icon_view)) {
+            *additional_text = g_strdup (status);
+        } else {
+            char *name = *editable_text;
+            *editable_text = g_strconcat (name, " · ", status, NULL);
+            g_free (name);
+            if (use_additional) *additional_text = NULL;
+        }
+        return;
     }
 
     if (nemo_directory_is_network (nemo_view_get_model (NEMO_VIEW (icon_view)))) {

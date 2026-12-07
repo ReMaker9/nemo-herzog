@@ -881,3 +881,372 @@ msgstr "Allgemein"
 #: src/nemo-network-ui.c
 msgid "Diagnostics"
 msgstr "Diagnose"
+
+#: libnemo-private/nemo-directory-compare.c:52
+msgid "Identical"
+msgstr "Identisch"
+
+#: libnemo-private/nemo-directory-compare.c:52
+msgid "Probably identical"
+msgstr "Vermutlich identisch"
+
+#: libnemo-private/nemo-directory-compare.c:52
+msgid "Only on the left"
+msgstr "Nur links vorhanden"
+
+#: libnemo-private/nemo-directory-compare.c:52
+msgid "Only on the right"
+msgstr "Nur rechts vorhanden"
+
+#: libnemo-private/nemo-directory-compare.c:53
+msgid "Left is newer"
+msgstr "Links neuer"
+
+#: libnemo-private/nemo-directory-compare.c:53
+msgid "Right is newer"
+msgstr "Rechts neuer"
+
+#: libnemo-private/nemo-directory-compare.c:53
+msgid "Different contents"
+msgstr "Inhalt unterschiedlich"
+
+#: libnemo-private/nemo-directory-compare.c:53
+msgid "Different object types"
+msgstr "Unterschiedlicher Objekttyp"
+
+#: libnemo-private/nemo-directory-compare.c:54
+msgid "Not checked"
+msgstr "Nicht geprüft"
+
+#: libnemo-private/nemo-directory-compare.c:54
+msgid "Error"
+msgstr "Fehler"
+
+#: libnemo-private/nemo-directory-compare.c:179
+msgid "Invalid relative file name"
+msgstr "Ungültiger relativer Dateiname"
+
+#: libnemo-private/nemo-directory-sync.c:20
+msgid "The folders changed. Review a new preview before synchronizing."
+msgstr "Die Verzeichnisse haben sich geändert. Bitte prüfen Sie vor der Synchronisierung eine neue Vorschau."
+
+#: libnemo-private/nemo-directory-sync.c:80
+msgid "Choose two different folders. Neither folder can be inside the other."
+msgstr "Wählen Sie zwei unterschiedliche Verzeichnisse. Keines darf im anderen liegen."
+
+#: libnemo-private/nemo-directory-sync.c:87
+msgid "Synchronization needs two accessible local or mounted folders. Mount the share first. You can still compare it using GIO."
+msgstr "Zum Synchronisieren müssen beide Verzeichnisse lokal oder als eingehängte Laufwerke erreichbar sein. Bitte hängen Sie die Freigabe zuerst ein. Ein Vergleich über GIO ist weiterhin möglich."
+
+#: libnemo-private/nemo-directory-sync.c:131
+msgid "Select the missing parent folder as well, or deselect its contents."
+msgstr "Wählen Sie auch den fehlenden übergeordneten Ordner aus oder wählen Sie seinen Inhalt ab."
+
+#: libnemo-private/nemo-directory-sync.c:157
+#, c-format
+msgid "%s of %s · %s/s"
+msgstr "%s von %s · %s/s"
+
+#: libnemo-private/nemo-directory-sync.c:159
+#, c-format
+msgid "%s · about %.0f s remaining"
+msgstr "%s · noch etwa %.0f s"
+
+#: libnemo-private/nemo-directory-sync.c:165
+#, c-format
+msgid "Synchronizing %s"
+msgstr "%s wird synchronisiert"
+
+#: libnemo-private/nemo-directory-sync.c:181
+msgid "Permission denied. Check the folder permissions."
+msgstr "Zugriff verweigert. Bitte überprüfen Sie die Ordnerberechtigungen."
+
+#: libnemo-private/nemo-directory-sync.c:183
+msgid "There is not enough space at the destination."
+msgstr "Am Ziel ist nicht genügend Speicherplatz verfügbar."
+
+#: libnemo-private/nemo-directory-sync.c:184
+msgid "Files changed during the transfer."
+msgstr "Dateien haben sich während der Übertragung geändert."
+
+#: libnemo-private/nemo-directory-sync.c:186
+msgid "The connection or drive became unavailable."
+msgstr "Die Verbindung wurde unterbrochen oder das Laufwerk ist nicht mehr verfügbar."
+
+#: libnemo-private/nemo-directory-sync.c:187
+msgid "Only part of the data could be transferred."
+msgstr "Die Daten konnten nur teilweise übertragen werden."
+
+#: libnemo-private/nemo-directory-sync.c:188
+msgid "The transfer failed."
+msgstr "Die Übertragung ist fehlgeschlagen."
+
+#: libnemo-private/nemo-directory-sync.c:231
+msgid "A .left or .right copy already exists. Choose another conflict resolution."
+msgstr "Eine Kopie mit der Endung .left oder .right existiert bereits. Bitte lösen Sie den Konflikt auf andere Weise."
+
+#: libnemo-private/nemo-directory-sync.c:244
+msgid "Could not write the transfer list."
+msgstr "Die Übertragungsliste konnte nicht geschrieben werden."
+
+#: libnemo-private/nemo-directory-sync.c:363
+msgid "Synchronization requires rsync."
+msgstr "Für die Synchronisierung wird rsync benötigt."
+
+#: libnemo-private/nemo-directory-sync.c:368
+msgid "Checking the transfer plan…"
+msgstr "Übertragungsplan wird geprüft …"
+
+#: src/nemo-compare-dialog.c:19
+msgid "Left → Right"
+msgstr "Links → Rechts"
+
+#: src/nemo-compare-dialog.c:19
+msgid "Right → Left"
+msgstr "Rechts → Links"
+
+#: src/nemo-compare-dialog.c:19
+msgid "Both directions ↔"
+msgstr "Beide Richtungen ↔"
+
+#: src/nemo-compare-dialog.c:23
+msgid "Show comparison tools in split view"
+msgstr "Vergleichswerkzeuge bei geteilter Ansicht anzeigen"
+
+#: src/nemo-compare-dialog.c:24 src/nemo-compare-dialog.c:139
+msgid "Include subfolders"
+msgstr "Unterverzeichnisse berücksichtigen"
+
+#: src/nemo-compare-dialog.c:25
+msgid "Compare modification dates"
+msgstr "Änderungsdatum berücksichtigen"
+
+#: src/nemo-compare-dialog.c:26
+msgid "Compare file sizes"
+msgstr "Dateigröße berücksichtigen"
+
+#: src/nemo-compare-dialog.c:27 src/nemo-compare-dialog.c:140
+msgid "Compare file contents exactly"
+msgstr "Dateiinhalte exakt vergleichen"
+
+#: src/nemo-compare-dialog.c:28 src/nemo-compare-dialog.c:140
+msgid "Include hidden files"
+msgstr "Versteckte Dateien berücksichtigen"
+
+#: src/nemo-compare-dialog.c:29
+msgid "Show differences only"
+msgstr "Nur Unterschiede anzeigen"
+
+#: src/nemo-compare-dialog.c:30
+msgid "Highlight differences in list view"
+msgstr "Unterschiede in der Listenansicht farblich hervorheben"
+
+#: src/nemo-compare-dialog.c:46
+msgid "Exclude patterns (separate with semicolons)"
+msgstr "Ausschlussmuster (mit Semikolon trennen)"
+
+#: src/nemo-compare-dialog.c:64
+msgid "Changes apply to the next comparison. Symbolic links are never followed."
+msgstr "Änderungen gelten ab dem nächsten Vergleich. Symbolischen Verknüpfungen wird nicht gefolgt."
+
+#: src/nemo-compare-dialog.c:65 src/nemo-compare-dialog.c:316
+#: src/nemo-compare-dialog.c:342
+msgid "Comparison"
+msgstr "Vergleich"
+
+#: src/nemo-compare-dialog.c:84
+msgid "Nemo uses rsync to copy missing or changed files between folders. It is not installed. You can still compare folders."
+msgstr "Mit rsync kann Nemo fehlende oder geänderte Dateien zwischen zwei Verzeichnissen übertragen. Diese Komponente ist momentan nicht installiert. Verzeichnisse können Sie weiterhin vergleichen."
+
+#: src/nemo-compare-dialog.c:87 src/nemo-compare-dialog.c:130
+#: src/nemo-compare-dialog.c:316 src/nemo-compare-dialog.c:457
+msgid "Synchronize Folders"
+msgstr "Verzeichnisse synchronisieren"
+
+#: src/nemo-compare-dialog.c:90
+msgid "Install rsync…"
+msgstr "rsync installieren …"
+
+#: src/nemo-compare-dialog.c:95
+msgid "Install rsync using your software manager. On Linux Mint you can also run “sudo apt install rsync”. Then click Check Again."
+msgstr "Installieren Sie rsync über die Softwareverwaltung. Unter Linux Mint können Sie auch „sudo apt install rsync“ ausführen. Klicken Sie anschließend auf „Erneut prüfen“."
+
+#: src/nemo-compare-dialog.c:110
+#, c-format
+msgid "Right · %s"
+msgstr "Rechts · %s"
+
+#: src/nemo-compare-dialog.c:110
+#, c-format
+msgid "Left · %s"
+msgstr "Links · %s"
+
+#: src/nemo-compare-dialog.c:132
+msgid "Preview Changes"
+msgstr "Änderungen anzeigen"
+
+#: src/nemo-compare-dialog.c:139
+msgid "Copy missing files"
+msgstr "Fehlende Dateien kopieren"
+
+#: src/nemo-compare-dialog.c:139
+msgid "Copy newer files"
+msgstr "Neuere Dateien übernehmen"
+
+#: src/nemo-compare-dialog.c:140
+msgid "Preserve modification times"
+msgstr "Änderungszeiten erhalten"
+
+#: src/nemo-compare-dialog.c:141
+msgid "Delete extra files at the destination"
+msgstr "Überzählige Dateien im Ziel löschen"
+
+#: src/nemo-compare-dialog.c:141
+msgid "Show only changes in the preview"
+msgstr "Vorschau nur mit Änderungen anzeigen"
+
+#: src/nemo-compare-dialog.c:186
+#, c-format
+msgid "Identical %u · Probably identical %u · Different %u · Left only %u · Right only %u · Conflicts %u · Unchecked %u · Estimated %s"
+msgstr "Identisch %u · Vermutlich identisch %u · Unterschiedlich %u · Nur links %u · Nur rechts %u · Konflikte %u · Ungeprüft %u · Geschätzt %s"
+
+#: src/nemo-compare-dialog.c:204
+msgid "→ Update right"
+msgstr "→ Rechts aktualisieren"
+
+#: src/nemo-compare-dialog.c:204
+msgid "→ Copy right"
+msgstr "→ Nach rechts kopieren"
+
+#: src/nemo-compare-dialog.c:205
+msgid "← Update left"
+msgstr "← Links aktualisieren"
+
+#: src/nemo-compare-dialog.c:205
+msgid "← Copy left"
+msgstr "← Nach links kopieren"
+
+#: src/nemo-compare-dialog.c:206
+msgid "↔ Keep both"
+msgstr "↔ Beide behalten"
+
+#: src/nemo-compare-dialog.c:207
+msgid "Delete on left"
+msgstr "Links löschen"
+
+#: src/nemo-compare-dialog.c:207
+msgid "Delete on right"
+msgstr "Rechts löschen"
+
+#: src/nemo-compare-dialog.c:208
+msgid "Conflict"
+msgstr "Konflikt"
+
+#: src/nemo-compare-dialog.c:209 src/nemo-compare-dialog.c:366
+msgid "Skip"
+msgstr "Überspringen"
+
+#: src/nemo-compare-dialog.c:230
+#, c-format
+msgid "Copy %u · Update %u · Delete %u · Unresolved conflicts %u · %s"
+msgstr "Kopieren %u · Aktualisieren %u · Löschen %u · Offene Konflikte %u · %s"
+
+#: src/nemo-compare-dialog.c:291
+msgid "Folder"
+msgstr "Ordner"
+
+#: src/nemo-compare-dialog.c:300
+#, c-format
+msgid "Permanently delete %u selected files?"
+msgstr "%u ausgewählte Dateien dauerhaft löschen?"
+
+#: src/nemo-compare-dialog.c:302
+msgid "These files will not go to the Trash. This cannot be undone."
+msgstr "Diese Dateien werden nicht in den Papierkorb verschoben. Das Löschen kann nicht rückgängig gemacht werden."
+
+#: src/nemo-compare-dialog.c:304
+msgid "Permanently Delete"
+msgstr "Dauerhaft löschen"
+
+#: src/nemo-compare-dialog.c:323
+msgid "Synchronize Selected"
+msgstr "Auswahl synchronisieren"
+
+#: src/nemo-compare-dialog.c:325
+msgid "Some entries could not be checked. Deletion is disabled."
+msgstr "Einige Einträge konnten nicht geprüft werden. Das Löschen ist deaktiviert."
+
+#: src/nemo-compare-dialog.c:342
+msgid "Relative path"
+msgstr "Relativer Pfad"
+
+#: src/nemo-compare-dialog.c:342
+msgid "Left"
+msgstr "Links"
+
+#: src/nemo-compare-dialog.c:342
+msgid "Right"
+msgstr "Rechts"
+
+#: src/nemo-compare-dialog.c:342
+msgid "Action"
+msgstr "Aktion"
+
+#: src/nemo-compare-dialog.c:366
+msgid "Use left version →"
+msgstr "Linke Version übernehmen →"
+
+#: src/nemo-compare-dialog.c:366
+msgid "← Use right version"
+msgstr "← Rechte Version übernehmen"
+
+#: src/nemo-compare-dialog.c:366
+msgid "Keep both"
+msgstr "Beide behalten"
+
+#: src/nemo-compare-dialog.c:377
+msgid "Select a conflict to resolve it. Keep both creates .left and .right copies. Type conflicts can only be skipped."
+msgstr "Wählen Sie einen Konflikt aus. „Beide behalten“ erstellt Kopien mit den Endungen .left und .right. Bei unterschiedlichen Objekttypen ist nur Überspringen möglich."
+
+#: src/nemo-compare-dialog.c:420
+msgid "Synchronization completed."
+msgstr "Synchronisierung abgeschlossen."
+
+#: src/nemo-compare-dialog.c:422
+msgid "Synchronization was canceled."
+msgstr "Synchronisierung abgebrochen."
+
+#: src/nemo-compare-dialog.c:423
+#, c-format
+msgid ""
+"%s\n"
+"Confirmed operations completed: %u"
+msgstr "%s\nBestätigte abgeschlossene Vorgänge: %u"
+
+#: src/nemo-compare-dialog.c:425
+msgid "Changes already made have not been undone. Compare the folders again."
+msgstr "Bereits vorgenommene Änderungen bleiben erhalten. Vergleichen Sie die Verzeichnisse erneut."
+
+#: src/nemo-compare-dialog.c:556
+msgid "Press F3 to open a second pane and compare two folders."
+msgstr "Öffne mit F3 eine zweite Ansicht, um zwei Verzeichnisse zu vergleichen."
+
+#: src/nemo-compare-dialog.c:587
+msgid "Comparing folders…"
+msgstr "Verzeichnisse werden verglichen …"
+
+#: src/nemo-window-menus.c
+msgid "Compare Folders"
+msgstr "Verzeichnisse vergleichen"
+
+#: src/nemo-window-menus.c
+msgid "Synchronize Folders…"
+msgstr "Verzeichnisse synchronisieren …"
+
+#: src/nemo-window-menus.c
+msgid "End Comparison"
+msgstr "Vergleich beenden"
+
+#: src/nemo-window-menus.c
+msgid "Comparison Settings"
+msgstr "Vergleichseinstellungen"

@@ -28,6 +28,7 @@
 /* nemo-window.c: Implementation of the main window object */
 
 #include <config.h>
+#include "nemo-compare-dialog.h"
 
 #include "nemo-window-private.h"
 
@@ -732,6 +733,8 @@ nemo_window_constructed (GObject *self)
 			 TRUE, FALSE);
 	gtk_widget_show (vbox);
 
+	gtk_box_pack_start (GTK_BOX (vbox), nemo_compare_toolbar_new (window), FALSE, FALSE, 0);
+
 	window->details->secondary_paned = gtk_paned_new (GTK_ORIENTATION_HORIZONTAL);
 	gtk_box_pack_start (GTK_BOX (vbox), window->details->secondary_paned, TRUE, TRUE, 0);
 	gtk_widget_show (window->details->secondary_paned);
@@ -1064,6 +1067,7 @@ nemo_window_close_pane (NemoWindow *window,
 	gtk_container_remove (GTK_CONTAINER (window->details->toolbar_holder), GTK_WIDGET (pane->tool_bar));
 
 	window->details->panes = g_list_remove (window->details->panes, pane);
+    nemo_compare_update (window);
 
 	gtk_widget_destroy (GTK_WIDGET (pane));
 }
@@ -1151,6 +1155,7 @@ nemo_window_set_active_slot (NemoWindow *window, NemoWindowSlot *new_slot)
 	}
 
 	window->details->active_pane->active_slot = new_slot;
+    nemo_compare_update (window);
 
 	/* make new slot active, if it exists */
 	if (new_slot) {

@@ -68,6 +68,8 @@ nemo_private_sources = [
   'nemo-progress-info-manager.c',
   'nemo-progress-info.c',
   'nemo-query.c',
+  'nemo-directory-compare.c',
+  'nemo-directory-sync.c',
   'nemo-network.c',
   'nemo-network-directory.c',
   'nemo-network-scan.c',

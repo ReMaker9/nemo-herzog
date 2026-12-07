@@ -94,3 +94,13 @@ test('Network',
   ),
   env: ['GSETTINGS_BACKEND=memory', 'GIO_USE_VFS=local'],
 )
+
+test('Compare',
+  executable('test-nemo-compare',
+    'test-nemo-compare.c',
+    include_directories: [ rootInclude ],
+    dependencies: [ nemo_private ],
+  ),
+  env: ['GSETTINGS_BACKEND=memory', 'GIO_USE_VFS=local'],
+  timeout: 90,
+)

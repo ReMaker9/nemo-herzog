@@ -29,6 +29,7 @@
 #include "nemo-window-types.h"
 #include "nemo-query-editor.h"
 #include <libnemo-private/nemo-recent.h>
+#include <libnemo-private/nemo-directory-compare.h>
 
 #define NEMO_TYPE_WINDOW_SLOT	 (nemo_window_slot_get_type())
 #define NEMO_WINDOW_SLOT_CLASS(k)     (G_TYPE_CHECK_CLASS_CAST((k), NEMO_TYPE_WINDOW_SLOT, NemoWindowSlotClass))
@@ -74,6 +75,7 @@ struct NemoWindowSlot {
     GtkWidget *no_results_label;
 
     NemoRecentFilter recent_filter;
+    NemoComparison *comparison; /* Owned by the window while comparing. */
     GtkWidget *recent_buttons[NEMO_RECENT_N_FILTERS];
     gboolean recent_service_failed;
 

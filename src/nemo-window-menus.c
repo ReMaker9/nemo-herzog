@@ -26,6 +26,7 @@
  *                           split into separate file just for convenience.
  */
 #include <config.h>
+#include "nemo-compare-dialog.h"
 
 #include <locale.h>
 
@@ -827,6 +828,7 @@ nemo_window_update_show_hide_ui_elements (NemoWindow *window)
     GtkActionGroup *action_group;
     gboolean split_view_showing;
 
+    nemo_compare_update (window);
     split_view_showing = nemo_window_split_view_showing (window);
     action_group = nemo_window_get_main_action_group (window);
 
@@ -1543,6 +1545,10 @@ static const GtkActionEntry main_entries[] = {
   /* name, stock id, label */  { NEMO_ACTION_EDIT_LOCATION, NULL, N_("Toggle _Location Entry"),
                                  "<control>L", N_("Switch between location entry and breadcrumbs"),
                                  G_CALLBACK (action_menu_edit_location_callback) },
+  { "CompareFolders", "view-dual-symbolic", N_("Compare Folders"), NULL, NULL, G_CALLBACK (nemo_compare_action) },
+  { "SyncFolders", "emblem-synchronizing-symbolic", N_("Synchronize Folders…"), NULL, NULL, G_CALLBACK (nemo_compare_action) },
+  { "EndComparison", "window-close-symbolic", N_("End Comparison"), NULL, NULL, G_CALLBACK (nemo_compare_action) },
+  { "CompareSettings", "preferences-system-symbolic", N_("Comparison Settings"), NULL, NULL, G_CALLBACK (nemo_compare_action) },
   /* name, stock id, label */  { "SplitViewNextPane", NULL, N_("S_witch to Other Pane"),
 				 "F6", N_("Move focus to the other pane in a split view window"),
 				 G_CALLBACK (action_split_view_switch_next_pane_callback) },

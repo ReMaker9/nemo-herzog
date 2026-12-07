@@ -26,6 +26,7 @@
 */
 
 #include <config.h>
+#include "nemo-compare-dialog.h"
 #include <libnemo-private/nemo-network.h>
 #include "nemo-list-view.h"
 
@@ -1995,6 +1996,7 @@ column_header_menu_toggled (GtkCheckMenuItem *menu_item,
 
         const char *current_id = g_object_get_data (G_OBJECT (c), "column-id");
 
+        if (!current_id) continue;
         if (g_strcmp0 (current_id, menu_item_column_id) == 0) {
             if (gtk_check_menu_item_get_active (menu_item)) {
                 list = g_list_prepend (list, g_strdup (current_id));
@@ -2304,6 +2306,12 @@ apply_columns_settings (NemoListView *list_view,
         }
     }
 
+    GtkTreeView *tree = list_view->details->tree_view;
+    GtkTreeViewColumn *comparison = g_object_get_data (G_OBJECT (tree), "compare-column");
+    if (comparison) {
+        gtk_tree_view_column_set_visible (comparison, TRUE);
+        gtk_tree_view_move_column_after (tree, comparison, list_view->details->file_name_column);
+    }
     g_list_free (view_columns);
 }
 
@@ -3284,6 +3292,45 @@ set_zoom_level_from_metadata_and_preferences (NemoListView *list_view)
 }
 
 static void
+comparison_cell (GtkTreeViewColumn *column, GtkCellRenderer *cell, GtkTreeModel *model,
+                 GtkTreeIter *iter, gpointer data)
+{
+    NemoFile *file = NULL;
+    gtk_tree_model_get (model, iter, NEMO_LIST_MODEL_FILE_COLUMN, &file, -1);
+    NemoCompareItem *item = nemo_compare_lookup (NEMO_VIEW (data), file);
+    GdkRGBA accent;
+    gboolean highlight = item && item->status > COMPARE_LIKELY &&
+        g_settings_get_boolean (nemo_preferences, "compare-highlight") &&
+        gtk_style_context_lookup_color (gtk_widget_get_style_context (GTK_WIDGET (data)), "theme_selected_bg_color", &accent);
+    g_object_set (cell, "text", item ? nemo_compare_status (item->status) : "",
+                  "foreground-rgba", highlight ? &accent : NULL, "foreground-set", highlight, NULL);
+    nemo_file_unref (file);
+}
+
+static void
+update_comparison_column (NemoListView *view)
+{
+    GtkTreeView *tree = view->details->tree_view;
+    GtkTreeViewColumn *column = g_object_get_data (G_OBJECT (tree), "compare-column");
+    if (nemo_view_get_nemo_window_slot (NEMO_VIEW (view))->comparison) {
+        if (column) return;
+        GtkCellRenderer *cell = gtk_cell_renderer_text_new ();
+        column = gtk_tree_view_column_new ();
+        gtk_tree_view_column_set_title (column, _("Comparison"));
+        gtk_tree_view_column_set_sizing (column, GTK_TREE_VIEW_COLUMN_FIXED);
+        gtk_tree_view_column_set_fixed_width (column, 160);
+        gtk_tree_view_column_set_resizable (column, TRUE);
+        gtk_tree_view_column_pack_start (column, cell, TRUE);
+        gtk_tree_view_column_set_cell_data_func (column, cell, comparison_cell, view, NULL);
+        gtk_tree_view_insert_column (tree, column, 1);
+        g_object_set_data (G_OBJECT (tree), "compare-column", column);
+    } else if (column) {
+        g_object_set_data (G_OBJECT (tree), "compare-column", NULL);
+        gtk_tree_view_remove_column (tree, column);
+    }
+}
+
+static void
 nemo_list_view_begin_loading (NemoView *view)
 {
 	NemoListView *list_view;
@@ -3293,6 +3340,7 @@ nemo_list_view_begin_loading (NemoView *view)
 	set_sort_order_from_metadata_and_preferences (list_view);
 	set_zoom_level_from_metadata_and_preferences (list_view);
 	set_columns_settings_from_metadata_and_preferences (list_view);
+    update_comparison_column (list_view);
 
     gtk_widget_set_margin_bottom (GTK_WIDGET (list_view->details->tree_view), 0);
 

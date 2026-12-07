@@ -28,6 +28,7 @@
  */
 
 #include <config.h>
+#include "nemo-compare-dialog.h"
 
 #include "nemo-view.h"
 #include "nemo-view-groups.h"
@@ -11087,6 +11088,17 @@ real_is_read_only (NemoView *view)
     return FALSE;
 }
 
+NemoCompareItem *
+nemo_compare_lookup (NemoView *view, NemoFile *file)
+{
+    NemoWindowSlot *slot = view->details->slot;
+    if (!slot || !slot->comparison || !slot->location || !file) return NULL;
+
+    g_autoptr(GFile) location = nemo_file_get_location (file);
+    g_autofree char *path = g_file_get_relative_path (slot->location, location);
+    return path ? g_hash_table_lookup (slot->comparison->by_path, path) : NULL;
+}
+
 /**
  * nemo_view_should_show_file
  *
@@ -11103,8 +11115,13 @@ nemo_view_should_show_file (NemoView *view, NemoFile *file)
         return FALSE;
     }
 
+    NemoComparison *comparison = view->details->slot ? view->details->slot->comparison : NULL;
+    if (comparison && comparison->options.differences) {
+        NemoCompareItem *item = nemo_compare_lookup (view, file);
+        if (!item || item->status <= COMPARE_LIKELY) return FALSE;
+    }
     if (!nemo_file_should_show (file,
-                                view->details->show_hidden_files,
+                                view->details->show_hidden_files || (comparison && comparison->options.hidden),
                                 view->details->show_foreign_files))
     {
         return FALSE;

@@ -110,27 +110,22 @@ installer_returned (GtkWidget *window, GdkEventFocus *event, gpointer data)
     return GDK_EVENT_PROPAGATE;
 }
 
-static void
-install_component (GtkWindow *parent)
+gboolean
+nemo_offer_component (GtkWindow *parent, const char *package, const char *reason, const char *fallback)
 {
-    const NemoNetworkReport *report = nemo_network_report ();
-    const char *package = missing_package (report);
-    if (!package) return;
-
     g_autoptr(GAppInfo) installer = g_app_info_get_default_for_uri_scheme ("apt");
     GtkWidget *prompt = gtk_message_dialog_new (parent, GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
         GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE, _("Install the system component “%s”?"), package);
-    int feature = report->state[NET_WSD] == NET_MISSING ? NET_WSD : NET_DNS_SD;
     gtk_message_dialog_format_secondary_text (GTK_MESSAGE_DIALOG (prompt), "%s\n\n%s",
-        explanation (feature, NET_MISSING), installer
+        reason, installer
         ? _("Your software manager will ask for confirmation. Use only trusted system repositories. If the component is still unavailable after installation, check again or sign out and back in.")
-        : _("Find this component in your system software manager, install it from a trusted repository and check again."));
+        : fallback ? fallback : _("Find this component in your system software manager, install it from a trusted repository and check again."));
     gtk_dialog_add_button (GTK_DIALOG (prompt), _("_Cancel"), GTK_RESPONSE_CANCEL);
     if (installer) gtk_dialog_add_button (GTK_DIALOG (prompt), _("Open Software Manager"), GTK_RESPONSE_ACCEPT);
     gtk_dialog_set_default_response (GTK_DIALOG (prompt), GTK_RESPONSE_CANCEL);
     int response = gtk_dialog_run (GTK_DIALOG (prompt));
     gtk_widget_destroy (prompt);
-    if (response != GTK_RESPONSE_ACCEPT || !installer) return;
+    if (response != GTK_RESPONSE_ACCEPT || !installer) return FALSE;
 
     g_autofree char *uri = g_strconcat ("apt:", package, NULL);
     GList uris = { uri, NULL, NULL };
@@ -141,8 +136,20 @@ install_component (GtkWindow *parent)
         gtk_message_dialog_format_secondary_text (GTK_MESSAGE_DIALOG (msg), "%s", error->message);
         g_signal_connect (msg, "response", G_CALLBACK (gtk_widget_destroy), NULL);
         gtk_widget_show (msg);
-        return;
+        return FALSE;
     }
+    return TRUE;
+}
+
+static void
+install_component (GtkWindow *parent)
+{
+    const NemoNetworkReport *report = nemo_network_report ();
+    const char *package = missing_package (report);
+    if (!package) return;
+
+    int feature = report->state[NET_WSD] == NET_MISSING ? NET_WSD : NET_DNS_SD;
+    if (!nemo_offer_component (parent, package, explanation (feature, NET_MISSING), NULL)) return;
     /* URI handlers have no completion signal. Only recheck after an explicit hand-off. */
     g_signal_connect (parent, "focus-in-event", G_CALLBACK (installer_returned), NULL);
     g_timeout_add_seconds (10, recheck_installation, NULL);
