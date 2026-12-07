@@ -8,6 +8,30 @@ Diese eigenständige Weiterentwicklung von [Linux Mints Dateimanager Nemo](https
 
 Mit <kbd>F3</kbd> öffnest du die geteilte Ansicht. Die Spalte **Vergleich** zeigt, wo sich die beiden Ordner unterscheiden.
 
+## Installation unter Linux Mint Cinnamon
+
+Öffne nach der Neuinstallation ein Terminal und führe diese Befehle als normaler Benutzer aus. Falls Git schon installiert ist, kannst du die erste Zeile überspringen.
+
+```sh
+sudo apt update && sudo apt install git
+git clone https://github.com/ReMaker9/nemo-herzog.git
+cd nemo-herzog
+./mint-setup
+```
+
+**Melde dich ab und wieder an.** Öffne danach **Dateien** im Mint-Menü. Nur die Paketverwaltung braucht sudo. Das Skript baut die ausgecheckte Version, prüft alle acht Testgruppen und aktiviert das Komplettpaket für dein Benutzerkonto. Mints Nemo-Paket und der Cinnamon-Desktop bleiben erhalten. Vorhandene persönliche Starter sichert das Skript unter `~/.local/opt/nemo-herzog/originals`. Geöffnete Fenster bleiben offen.
+
+Für ein **Update** führst du im ausgecheckten Verzeichnis diese Befehle aus.
+
+```sh
+git pull --ff-only
+./mint-setup nemo
+```
+
+Mit `./mint-setup nemo --remove` stellst du die **vorherigen Starter** wieder her. Einstellungen, Verlauf und installierte APT-Pakete bleiben erhalten. Melde dich nach einem Versionswechsel ab und wieder an.
+
+`./mint-setup --list` zeigt alle verfügbaren Programme an. Bisher ist das nur Nemo. Ohne Programmnamen installiert das Skript alle eingetragenen Programme. Wenn die Bauwerkzeuge und Bibliotheken bereits vorhanden sind, kannst du mit `./mint-setup nemo --no-apt` die Paketverwaltung überspringen. Für weitere Programme trägst du den Namen in [mint-setup](mint-setup) ein und ergänzt ein passendes Skript neben [setup/nemo.py](setup/nemo.py).
+
 ## Was ist neu?
 
 | Funktion | So probierst du sie aus |

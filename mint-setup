@@ -1,0 +1,30 @@
+#!/bin/bash
+# Only run explicitly registered installers from this checkout.
+set -eu
+cd "$(dirname "$0")"
+programs=(nemo)
+
+case ${1:-} in
+    -h|--help)
+        echo "Usage: ./mint-setup [program] [--no-apt | --remove]"
+        echo "Install or update all listed programs for this user. Only APT needs sudo."
+        echo "  --list     Show available programs"
+        echo "  --no-apt   Use already installed build dependencies"
+        echo "  --remove   Restore the previous launchers and remove this installation"
+        exit 0 ;;
+    --list) printf '%s\n' "${programs[@]}"; exit 0 ;;
+    ""|--no-apt|--remove)
+        for program in "${programs[@]}"; do
+            /usr/bin/python3 "setup/$program.py" "$@"
+        done
+        exit 0 ;;
+esac
+
+for program in "${programs[@]}"; do
+    if [[ $1 == "$program" ]]; then
+        shift
+        exec /usr/bin/python3 "setup/$program.py" "$@"
+    fi
+done
+echo "Unknown program. See ./mint-setup --list" >&2
+exit 2

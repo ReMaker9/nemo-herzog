@@ -8,6 +8,30 @@ This independent version of [Linux Mint’s Nemo file manager](https://github.co
 
 Press <kbd>F3</kbd> to open a second pane. The **Comparison** column shows how the folders differ.
 
+## Install on Linux Mint Cinnamon
+
+Run these commands as your normal desktop user on a fresh installation. If Git is already installed, skip the first line.
+
+```sh
+sudo apt update && sudo apt install git
+git clone https://github.com/ReMaker9/nemo-herzog.git
+cd nemo-herzog
+./mint-setup
+```
+
+**Log out and back in**, then open **Files**. The setup uses sudo for APT only. It builds this checkout, runs all eight feature test suites and activates the complete edition for your account. The Mint package and Cinnamon desktop stay in place. Existing user launchers are saved under `~/.local/opt/nemo-herzog/originals`. Open windows are left alone.
+
+Run these commands from the checkout to **update**.
+
+```sh
+git pull --ff-only
+./mint-setup nemo
+```
+
+To **restore your previous launchers**, run `./mint-setup nemo --remove`. Settings, history and APT packages are kept. Log out and back in after switching versions.
+
+`./mint-setup --list` lists the available programs. Currently the only entry is Nemo. Running without a program installs all listed programs. Use `./mint-setup nemo --no-apt` if the build dependencies are already available. To add another program, register its name in [mint-setup](mint-setup) and add a matching installer alongside [setup/nemo.py](setup/nemo.py).
+
 ## What’s new
 
 | Feature | Try it |
