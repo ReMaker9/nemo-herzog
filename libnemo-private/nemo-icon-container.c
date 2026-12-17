@@ -622,9 +622,8 @@ unschedule_keyboard_icon_reveal (NemoIconContainer *container)
 
 	details = container->details;
 
-	if (details->keyboard_icon_reveal_timer_id != 0) {
-		g_source_remove (details->keyboard_icon_reveal_timer_id);
-	}
+	g_clear_handle_id (&details->keyboard_icon_reveal_timer_id, g_source_remove);
+	details->keyboard_icon_to_reveal = NULL;
 }
 
 static void
@@ -5413,6 +5412,13 @@ nemo_icon_container_clear (NemoIconContainer *container)
 	clear_keyboard_rubberband_start (container);
 	unschedule_keyboard_icon_reveal (container);
 	set_pending_icon_to_reveal (container, NULL);
+	/* A reload can run between the button press and release. */
+	clear_drag_state (container);
+	details->drag_button = 0;
+	details->range_selection_base_icon = NULL;
+	details->double_click_icon[0] = details->double_click_icon[1] = NULL;
+	g_clear_pointer (&details->current_selection, g_list_free);
+	details->current_selection_count = 0;
 	details->stretch_icon = NULL;
 	details->drop_target = NULL;
 

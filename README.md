@@ -348,6 +348,8 @@ meson test -C build --print-errorlogs \
   "Text viewers" Programs Applications Network Compare Canvas
 ```
 
+For a separate graphical regression test, run `test/test-icon-reload.sh build` with Xvfb, xauth, xdotool and dbus-run-session installed. It exercises renaming during a burst of file changes and rectangle selection while new icons appear. The test uses a temporary profile and a private display.
+
 The original licenses apply. See [COPYING](COPYING), [COPYING.LIB](COPYING.LIB), [COPYING.EXTENSIONS](COPYING.EXTENSIONS), and [COPYING-DOCS](COPYING-DOCS).
 
 <details>

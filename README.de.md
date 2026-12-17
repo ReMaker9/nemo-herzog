@@ -348,6 +348,8 @@ meson test -C build --print-errorlogs \
   "Text viewers" Programs Applications Network Compare Canvas
 ```
 
+Mit `test/test-icon-reload.sh build` kannst du zusätzlich das Umbenennen bei vielen gleichzeitigen Dateiänderungen und die Rechteckauswahl beim Einfügen neuer Symbole testen. Der Test verwendet ein temporäres Profil und einen eigenen Bildschirm. Dafür werden Xvfb, xauth, xdotool und dbus-run-session benötigt.
+
 Die ursprünglichen Lizenzbedingungen gelten weiter. Siehe [COPYING](COPYING), [COPYING.LIB](COPYING.LIB), [COPYING.EXTENSIONS](COPYING.EXTENSIONS) und [COPYING-DOCS](COPYING-DOCS).
 
 <details>

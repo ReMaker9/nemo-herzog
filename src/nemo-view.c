@@ -3994,6 +3994,14 @@ display_pending_files (NemoView *view)
 		return;
 	}
 
+	if (view->details->needs_reload) {
+		view->details->needs_reload = FALSE;
+		if (view->details->model != NULL) {
+			load_directory (view, view->details->model);
+		}
+		return;
+	}
+
 	view->details->loading_pending_held = 0;
 
 	process_new_files (view);
@@ -4011,7 +4019,6 @@ nemo_view_freeze_updates (NemoView *view)
 {
 	view->details->updates_frozen = TRUE;
 	view->details->updates_queued = 0;
-	view->details->needs_reload = FALSE;
 }
 
 void
@@ -4019,14 +4026,9 @@ nemo_view_unfreeze_updates (NemoView *view)
 {
 	view->details->updates_frozen = FALSE;
 
-	if (view->details->needs_reload) {
-		view->details->needs_reload = FALSE;
-		if (view->details->model != NULL) {
-			load_directory (view, view->details->model);
-		}
-	} else {
-		schedule_idle_display_of_pending_files (view);
-	}
+	/* A click can end a rename while selection still walks the icon list.
+	 * Defer full reloads just like ordinary changes so the list stays valid. */
+	schedule_idle_display_of_pending_files (view);
 }
 
 static gboolean
@@ -11053,6 +11055,7 @@ nemo_view_stop_loading (NemoView *view)
     }
 
 	unschedule_display_of_pending_files (view);
+	view->details->needs_reload = FALSE;
 	reset_update_interval (view);
 
 	/* Free extra undisplayed files */
