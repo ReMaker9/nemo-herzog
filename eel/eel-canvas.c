@@ -570,8 +570,11 @@ put_item_after (GList *link, GList *before)
 		if ((link == parent->item_list_end) && (before == parent->item_list_end->prev))
 			return FALSE;
 
+		/* Lowering the top item leaves its predecessor at the top. */
 		if (link->next)
 			link->next->prev = link->prev;
+		else
+			parent->item_list_end = link->prev;
 
 		if (link->prev)
 			link->prev->next = link->next;

@@ -340,12 +340,12 @@ Under **Edit → Preferences → Comparison**, set defaults for subfolders, file
 
 This edition is developed independently of Linux Mint. It includes changes to the file manager and preferences, German translations, and automated tests. The screenshots were taken on Linux Mint 22.3 with Cinnamon. Available applications and network services vary by system.
 
-The complete edition includes **38 tests in nine groups**. Some tests require a graphical session. To run them in a configured Meson build directory named `build`, use the following command.
+The complete edition includes **39 tests in ten groups**. Some tests require a graphical session. To run them in a configured Meson build directory named `build`, use the following command.
 
 ```sh
 meson test -C build --print-errorlogs \
   Typeahead "Scroll views" Grouping "Nemo history" \
-  "Text viewers" Programs Applications Network Compare
+  "Text viewers" Programs Applications Network Compare Canvas
 ```
 
 The original licenses apply. See [COPYING](COPYING), [COPYING.LIB](COPYING.LIB), [COPYING.EXTENSIONS](COPYING.EXTENSIONS), and [COPYING-DOCS](COPYING-DOCS).

@@ -340,12 +340,12 @@ Unter **Bearbeiten → Einstellungen → Vergleich** legst du die Vorgaben für 
 
 Diese Ausgabe wird unabhängig von Linux Mint entwickelt. Die Änderungen umfassen den Dateimanager, die Einstellungen, deutsche Übersetzungen und automatisierte Tests. Die Bildschirmaufnahmen zeigen die installierte Version unter Linux Mint 22.3 mit Cinnamon. Welche Anwendungen und Netzwerkdienste verfügbar sind, hängt vom jeweiligen System ab.
 
-Das Komplettpaket enthält **38 Tests in neun Testgruppen**. Einige Tests benötigen eine grafische Sitzung. In einem eingerichteten Meson-Build lassen sich diese Tests so wiederholen.
+Das Komplettpaket enthält **39 Tests in zehn Testgruppen**. Einige Tests benötigen eine grafische Sitzung. In einem eingerichteten Meson-Build lassen sich diese Tests so wiederholen.
 
 ```sh
 meson test -C build --print-errorlogs \
   Typeahead "Scroll views" Grouping "Nemo history" \
-  "Text viewers" Programs Applications Network Compare
+  "Text viewers" Programs Applications Network Compare Canvas
 ```
 
 Die ursprünglichen Lizenzbedingungen gelten weiter. Siehe [COPYING](COPYING), [COPYING.LIB](COPYING.LIB), [COPYING.EXTENSIONS](COPYING.EXTENSIONS) und [COPYING-DOCS](COPYING-DOCS).

@@ -121,3 +121,11 @@ test('Applications',
   ),
   env: ['GSETTINGS_BACKEND=memory', 'GIO_USE_VFS=local'],
 )
+
+test('Canvas',
+  executable('test-nemo-canvas',
+    'test-nemo-canvas.c',
+    include_directories: [ rootInclude ],
+    dependencies: [ eel ],
+  )
+)
