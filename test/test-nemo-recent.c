@@ -29,6 +29,50 @@ test_history_view (void)
 }
 
 static void
+test_recent_thumbnail (void)
+{
+    if (!gtk_init_check (NULL, NULL)) {
+        g_test_skip ("NemoFile requires a GTK icon theme and display");
+        return;
+    }
+
+    nemo_global_preferences_init ();
+    g_autofree char *path = g_build_filename (g_get_user_data_dir (), "preview.png", NULL);
+    g_autofree char *uri = g_filename_to_uri (path, NULL, NULL);
+    g_autoptr(GFileInfo) info = g_file_info_new ();
+    g_autoptr(GIcon) icon = g_content_type_get_icon ("image/png");
+    g_file_info_set_name (info, "preview.png");
+    g_file_info_set_display_name (info, "preview.png");
+    g_file_info_set_icon (info, icon);
+    g_file_info_set_file_type (info, G_FILE_TYPE_REGULAR);
+    g_file_info_set_content_type (info, "image/png");
+    g_file_info_set_size (info, 200);
+    g_file_info_set_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_MODIFIED, 100);
+    NemoFile *target = nemo_file_get_by_uri (uri);
+    nemo_file_update_info (target, info);
+    target->details->thumbnail = gdk_pixbuf_new (GDK_COLORSPACE_RGB, TRUE, 8, 64, 64);
+    gdk_pixbuf_fill (target->details->thumbnail, 0x214365ff);
+
+    /* The row has a different URI and opening time from the cached preview. */
+    NemoFile *entry = nemo_file_get_by_uri (NEMO_RECENT_URI "preview");
+    g_file_info_set_name (info, "preview");
+    g_file_info_set_attribute_string (info, G_FILE_ATTRIBUTE_STANDARD_TARGET_URI, uri);
+    g_file_info_set_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_MODIFIED, 200);
+    nemo_file_update_info (entry, info);
+    g_autoptr(GdkPixbuf) preview = nemo_file_get_icon_pixbuf (entry, 64, TRUE, 1,
+        NEMO_FILE_ICON_FLAGS_USE_THUMBNAILS | NEMO_FILE_ICON_FLAGS_FORCE_THUMBNAIL_SIZE);
+    g_assert_nonnull (preview);
+    const guchar *pixel = gdk_pixbuf_get_pixels (preview) + 32 * gdk_pixbuf_get_rowstride (preview)
+                        + 32 * gdk_pixbuf_get_n_channels (preview);
+    g_assert_cmphex (pixel[0], ==, 0x21);
+    g_assert_cmphex (pixel[1], ==, 0x43);
+    g_assert_cmphex (pixel[2], ==, 0x65);
+    g_assert_cmpint (nemo_file_get_mtime (entry), ==, 200);
+    nemo_file_unref (entry);
+    nemo_file_unref (target);
+}
+
+static void
 test_file_size (void)
 {
     g_autofree char *path = g_build_filename (g_get_user_data_dir (), "report.txt", NULL);
@@ -227,6 +271,7 @@ main (int argc, char **argv)
     g_test_init (&argc, &argv, NULL);
     g_test_add_func ("/recent/retention-and-privacy", test_history);
     g_test_add_func ("/recent/file-size", test_file_size);
+    g_test_add_func ("/recent/thumbnail", test_recent_thumbnail);
     g_test_add_func ("/recent/open-order", test_open_order);
     g_test_add_func ("/recent/system-date", test_system_date);
     g_test_add_func ("/recent/filters", test_filters);

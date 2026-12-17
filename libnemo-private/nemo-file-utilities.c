@@ -201,6 +201,12 @@ nemo_get_scripts_directory_path (void)
 	return g_build_filename (g_get_user_data_dir (), "nemo", "scripts", NULL);
 }
 
+char *
+nemo_get_icon_themes_directory (void)
+{
+    return g_build_filename (g_get_user_data_dir (), "nemo", "icons", NULL);
+}
+
 typedef struct {
 	char *type;
 	char *path;

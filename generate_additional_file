@@ -36,7 +36,7 @@ additionalfiles.generate(DOMAIN, PATH, "data/nemo.desktop", prefix, _("Files"), 
 prefix = """
 [Desktop Action open-home]
 """
-suffix = """Exec=nemo %U
+suffix = """Exec=nemo --home
 """
 additionalfiles.generate(DOMAIN, PATH, "data/nemo.desktop", prefix, _("Home"), None, suffix, append=True)
 

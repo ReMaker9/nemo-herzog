@@ -110,6 +110,7 @@ struct NemoFileDetails
 	char *thumbnail_path;
     eel_boolean_bit thumbnail_access_problem : 1;
 	GdkPixbuf *thumbnail;
+	NemoFile *recent_thumbnail_target;
 	time_t thumbnail_mtime;
     gint thumbnail_throttle_count;
     time_t last_thumbnail_try_mtime;

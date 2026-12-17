@@ -12,9 +12,49 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: gresources/nemo-file-management-properties.glade
+msgid "Icons in Nemo"
+msgstr "Symbole in Nemo"
+
+#: src/nemo-file-management-properties.c
+msgid "Use desktop icons"
+msgstr "Symbolthema des Desktops"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Open Icons Folder"
+msgstr "Symbolordner öffnen"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Extract each theme into its own folder containing index.theme, then reopen Preferences. These themes are only used by Nemo."
+msgstr "Entpacke jedes Symbolthema in einen eigenen Ordner mit der Datei index.theme. Öffne danach die Einstellungen erneut. Diese Symbolthemen verwendet nur Nemo."
+
+#: libnemo-private/org.nemo.gschema.xml
+msgid "Icon theme for Nemo windows"
+msgstr "Symbolthema für Nemo-Fenster"
+
+#: libnemo-private/org.nemo.gschema.xml
+msgid "Leave empty to follow the desktop icon theme."
+msgstr "Leer lassen, um das Symbolthema des Desktops zu übernehmen."
+
 #: src/nemo-places-sidebar.c libnemo-private/nemo-recent.c
 msgid "Recently Used"
 msgstr "Zuletzt verwendet"
+
+#: gresources/nemo-file-management-properties.glade libnemo-private/org.nemo.gschema.xml
+msgid "Open Recently Used on startup"
+msgstr "Beim Start „Zuletzt verwendet“ öffnen"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Restore last window tabs on startup"
+msgstr "Beim Start die Reiter des letzten Fensters wiederherstellen"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Show files and folders opened in Nemo when no location is specified. This takes priority over restoring tabs."
+msgstr "Zeigt die in Nemo geöffneten Dateien und Ordner, wenn kein Ziel angegeben ist. Diese Einstellung hat Vorrang vor der Wiederherstellung von Reitern."
+
+#: libnemo-private/org.nemo.gschema.xml
+msgid "When launched without a location, open the personal Nemo history instead of restoring tabs. Use Home if history is disabled."
+msgstr "Öffnet beim Start ohne Ziel den persönlichen Nemo-Verlauf. Wenn der Verlauf deaktiviert ist, öffnet sich der persönliche Ordner."
 
 #: src/nemo-places-sidebar.c
 msgid "Files and folders recently opened in Nemo"
@@ -1315,3 +1355,107 @@ msgstr "Vergleichseinstellungen"
 #: libnemo-private/org.nemo.gschema.xml
 msgid "View used for recently opened files and folders"
 msgstr "Ansicht für zuletzt geöffnete Dateien und Ordner"
+
+#: src/nemo-places-sidebar.c libnemo-private/nemo-applications.c
+msgid "Programs"
+msgstr "Programme"
+
+#: src/nemo-places-sidebar.c libnemo-private/nemo-applications.c
+msgid "Browse and launch installed programs"
+msgstr "Installierte Programme anzeigen und starten"
+
+#: gresources/nemo-file-management-properties.glade
+msgid "Show Programs in the sidebar"
+msgstr "„Programme“ in der Seitenleiste anzeigen"
+
+#: libnemo-private/nemo-applications.c
+msgid "System Programs"
+msgstr "Systemprogramme"
+
+#: libnemo-private/nemo-applications.c
+msgid "Development"
+msgstr "Entwicklung"
+
+#: libnemo-private/nemo-applications.c
+msgid "Office"
+msgstr "Büro"
+
+#: libnemo-private/nemo-applications.c
+msgid "Internet"
+msgstr "Internet"
+
+#: libnemo-private/nemo-applications.c
+msgid "Graphics"
+msgstr "Grafik"
+
+#: libnemo-private/nemo-applications.c
+msgid "Sound & Video"
+msgstr "Multimedia"
+
+#: libnemo-private/nemo-applications.c
+msgid "Education"
+msgstr "Bildung"
+
+#: libnemo-private/nemo-applications.c
+msgid "Science"
+msgstr "Wissenschaft"
+
+#: libnemo-private/nemo-applications.c
+msgid "Games"
+msgstr "Spiele"
+
+#: libnemo-private/nemo-applications.c
+msgid "Accessories"
+msgstr "Zubehör"
+
+#: libnemo-private/nemo-applications.c
+msgid "Other Programs"
+msgstr "Weitere Programme"
+
+#: src/nemo-view.c
+msgid "_Start"
+msgstr "_Starten"
+
+#: src/nemo-applications-ui.c
+msgid "This program is no longer available. Refresh the view and try again."
+msgstr "Dieses Programm ist nicht mehr verfügbar. Aktualisiere die Ansicht und versuche es erneut."
+
+#: src/nemo-applications-ui.c
+msgid "Debian package (dpkg) — %s"
+msgstr "Debian-Paket (dpkg) – %s"
+
+#: src/nemo-applications-ui.c
+msgid "Checking…"
+msgstr "Wird geprüft …"
+
+#: src/nemo-applications-ui.c
+msgid "Program Properties"
+msgstr "Programmeigenschaften"
+
+#: src/nemo-applications-ui.c
+msgid "Installation"
+msgstr "Installation"
+
+#: src/nemo-applications-ui.c
+msgid "Menu entry"
+msgstr "Menüeintrag"
+
+#: src/nemo-applications-ui.c
+msgid "Executable"
+msgstr "Ausführbare Datei"
+
+#: src/nemo-applications-ui.c
+msgid "Launch command"
+msgstr "Startbefehl"
+
+#: src/nemo-applications-ui.c
+msgid "Flatpak ID"
+msgstr "Flatpak-Kennung"
+
+#: src/nemo-list-view.c src/nemo-view-groups.c
+msgid "Program category"
+msgstr "Programmkategorie"
+
+#: src/nemo-applications-ui.c
+msgid "Installation folder"
+msgstr "Installationsordner"

@@ -112,3 +112,12 @@ test('Compare',
   env: ['GSETTINGS_BACKEND=memory', 'GIO_USE_VFS=local'],
   timeout: 90,
 )
+
+test('Applications',
+  executable('test-nemo-applications',
+    'test-nemo-applications.c',
+    include_directories: [ rootInclude ],
+    dependencies: [ nemo_private ],
+  ),
+  env: ['GSETTINGS_BACKEND=memory', 'GIO_USE_VFS=local'],
+)

@@ -1094,6 +1094,13 @@ update_places (NemoPlacesSidebar *sidebar)
                           NEMO_RECENT_URI, NULL, NULL, NULL, -1,
                           _("Recently opened files and folders"), cat_iter);
 
+    if (g_settings_get_boolean (nemo_preferences, NEMO_PREFERENCES_APPLICATIONS_SIDEBAR)) {
+        cat_iter = add_place (sidebar, PLACES_BUILT_IN, SECTION_COMPUTER,
+                              _("Programs"), "view-app-grid-symbolic",
+                              NEMO_APPLICATIONS_URI, NULL, NULL, NULL, -1,
+                              _("Browse and launch installed programs"), cat_iter);
+    }
+
     /* add bookmarks */
     bookmark_count = nemo_bookmark_list_length (sidebar->bookmarks);
     /* in certain situations (i.e. removed a bookmark), the breakpoint is smaller than
@@ -4930,6 +4937,8 @@ nemo_places_sidebar_set_parent_window (NemoPlacesSidebar *sidebar,
 	slot = nemo_window_get_active_slot (window);
 
     g_signal_connect_object (nemo_network_get (), "devices-changed",
+                             G_CALLBACK (update_places_on_idle), sidebar, G_CONNECT_SWAPPED);
+    g_signal_connect_object (nemo_preferences, "changed::" NEMO_PREFERENCES_APPLICATIONS_SIDEBAR,
                              G_CALLBACK (update_places_on_idle), sidebar, G_CONNECT_SWAPPED);
     g_signal_connect_object (nemo_preferences, "changed::network-sidebar",
                              G_CALLBACK (update_places_on_idle), sidebar, G_CONNECT_SWAPPED);

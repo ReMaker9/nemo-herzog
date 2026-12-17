@@ -31,6 +31,7 @@
 #include "nemo-compare-dialog.h"
 
 #include "nemo-view.h"
+#include "nemo-applications-ui.h"
 #include "nemo-view-groups.h"
 #include "nemo-network-ui.h"
 
@@ -568,7 +569,9 @@ nemo_view_reset_to_defaults (NemoView *view)
 
     file = view->details->slot->viewed_file;
     nemo_file_set_metadata(file, NEMO_METADATA_KEY_SHOW_THUMBNAILS, NULL, NULL);
-    if (nemo_directory_is_nemo_recent (view->details->model)) {
+    if (nemo_directory_is_applications (view->details->model)) {
+        g_settings_reset (nemo_preferences, NEMO_PREFERENCES_APPLICATIONS_FOLDER_VIEWER);
+    } else if (nemo_directory_is_nemo_recent (view->details->model)) {
         g_settings_reset (nemo_preferences, NEMO_PREFERENCES_RECENT_FOLDER_VIEWER);
     } else {
         nemo_file_set_metadata (file, NEMO_METADATA_KEY_DEFAULT_VIEW, NULL, NULL);
@@ -1294,6 +1297,14 @@ nemo_view_activate_files (NemoView *view,
 			      gboolean confirm_multiple)
 {
 	char *path;
+
+    if (files && nemo_directory_is_applications (view->details->model)) {
+        NemoFile *app = files->data;
+        if (!files->next && app->details->directory == view->details->model && !nemo_file_is_self_owned (app)) {
+            nemo_applications_launch (nemo_view_get_containing_window (view), app->details->name);
+        }
+        return;
+    }
 
 	path = get_view_directory (view);
 	nemo_mime_activate_files (nemo_view_get_containing_window (view),
@@ -2285,7 +2296,12 @@ action_properties_callback (GtkAction *action,
 
         view = NEMO_VIEW (callback_data);
 	selection = nemo_view_get_selection (view);
-	if (g_list_length (selection) == 0) {
+    if (nemo_directory_is_applications (view->details->model)) {
+        if (selection && !selection->next) {
+            NemoFile *file = selection->data;
+            nemo_applications_show_properties (nemo_view_get_containing_window (view), file->details->name);
+        }
+    } else if (g_list_length (selection) == 0) {
 		if (view->details->directory_as_file != NULL) {
             if (NEMO_IS_SEARCH_DIRECTORY (view->details->model)) {
                 files = nemo_directory_get_file_list (view->details->model);
@@ -9932,6 +9948,7 @@ real_update_menus (NemoView *view)
 
 	selection = nemo_view_get_selection (view);
 	selection_count = g_list_length (selection);
+    gboolean programs = nemo_directory_is_applications (view->details->model);
 
 	selection_contains_special_link = special_link_in_selection (view, selection);
 	selection_contains_desktop_or_home_dir = desktop_or_home_dir_in_selection (view, selection);
@@ -9945,7 +9962,7 @@ real_update_menus (NemoView *view)
 		selection_count != 0 &&
 		!selection_contains_special_link &&
 		!selection_contains_desktop_or_home_dir;
-	can_copy_files = selection_count != 0
+	can_copy_files = selection_count != 0 && !programs
                      && !selection_contains_special_link;
 
 	can_duplicate_files = can_create_files && can_copy_files;
@@ -9999,7 +10016,8 @@ real_update_menus (NemoView *view)
 	gtk_action_set_sensitive (action, can_create_files);
     gtk_action_set_visible (action, !selection_contains_recent && !selection_contains_favorites);
 
-	can_open = show_app = selection_count != 0;
+	can_open = programs ? selection_count == 1 : selection_count != 0;
+    show_app = can_open && !programs;
 
 	for (l = selection; l != NULL; l = l->next) {
 		NemoFile *file;
@@ -10046,10 +10064,10 @@ real_update_menus (NemoView *view)
 
     action = gtk_action_group_get_action (view->details->dir_action_group,
                           NEMO_ACTION_OPEN);
-    gtk_action_set_sensitive (action, selection_count != 0);
+    gtk_action_set_sensitive (action, can_open);
 
     g_object_set (action, "label",
-              label_with_underscore ? label_with_underscore : _("_Open"),
+              programs ? _("_Start") : (label_with_underscore ? label_with_underscore : _("_Open")),
               NULL);
 
     gtk_action_set_gicon (action, app_icon);
@@ -10109,7 +10127,7 @@ real_update_menus (NemoView *view)
 	g_free (label_with_underscore);
 
 	/* Broken into its own function just for convenience */
-	reset_open_with_menu (view, selection, show_app);
+	reset_open_with_menu (view, programs ? NULL : selection, show_app);
     reset_move_copy_to_menu (view);
 
 	if (selection_contains_trash) {
@@ -10176,7 +10194,7 @@ real_update_menus (NemoView *view)
 				selection_count),
 		      NULL);
 
-	show_properties = (!is_desktop_view || selection_count > 0);
+	show_properties = programs ? selection_count == 1 : (!is_desktop_view || selection_count > 0);
 
 	action = gtk_action_group_get_action (view->details->dir_action_group,
 					      NEMO_ACTION_PROPERTIES);
@@ -10350,6 +10368,19 @@ real_update_menus (NemoView *view)
     }
 
     update_configurable_context_menu_items (view);
+
+    /* Program entries are launchers in a read-only view, not editable files. */
+    if (programs) {
+        const char *hidden[] = {
+            NEMO_ACTION_CUT, NEMO_ACTION_COPY, NEMO_ACTION_RENAME, NEMO_ACTION_TRASH,
+            NEMO_ACTION_DELETE, NEMO_ACTION_DUPLICATE, NEMO_ACTION_CREATE_LINK,
+            NEMO_ACTION_PIN_FILE, NEMO_ACTION_UNPIN_FILE, NEMO_ACTION_FAVORITE_FILE,
+            NEMO_ACTION_UNFAVORITE_FILE, NEMO_ACTION_OPEN_IN_TERMINAL, NEMO_ACTION_NEW_FOLDER
+        };
+        for (guint i = 0; i < G_N_ELEMENTS (hidden); i++) {
+            gtk_action_set_visible (gtk_action_group_get_action (view->details->dir_action_group, hidden[i]), FALSE);
+        }
+    }
 
     nemo_file_list_free (selection);
 }
@@ -11112,10 +11143,15 @@ nemo_compare_lookup (NemoView *view, NemoFile *file)
 gboolean
 nemo_view_should_show_file (NemoView *view, NemoFile *file)
 {
+    /* A theme change also refreshes the virtual directory itself. */
+    if (nemo_file_is_self_owned (file) && nemo_directory_is_applications (file->details->directory)) {
+        return FALSE;
+    }
     if (view->details->recent_files &&
-        !nemo_recent_matches (view->details->slot->recent_filter,
-                              file->details->directory != view->details->model,
-                              nemo_file_is_directory (file))) {
+        (nemo_file_is_self_owned (file) ||
+         !nemo_recent_matches (view->details->slot->recent_filter,
+                               file->details->directory != view->details->model,
+                               nemo_file_is_directory (file)))) {
         return FALSE;
     }
 

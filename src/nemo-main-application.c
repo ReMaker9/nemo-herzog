@@ -74,6 +74,7 @@
 #include <gio/gio.h>
 #include <eel/eel-gtk-extensions.h>
 #include <eel/eel-stock-dialogs.h>
+#include <eel/eel-vfs-extensions.h>
 
 #define GNOME_DESKTOP_USE_UNSTABLE_API
 
@@ -484,10 +485,9 @@ open_windows (NemoMainApplication *application,
 	gint i;
 
 	if (files == NULL || files[0] == NULL) {
-		/* No explicit locations requested: try restoring the last session. */
 		NemoWindow *window;
 		gboolean have_geometry;
-		gboolean do_restore;
+		gboolean start_with_recent;
 
 		window = nemo_main_application_create_window (NEMO_APPLICATION (application), screen);
 
@@ -504,14 +504,17 @@ open_windows (NemoMainApplication *application,
 									 FALSE);
 		}
 
-		do_restore = g_settings_get_boolean (nemo_preferences, NEMO_PREFERENCES_RESTORE_TABS_ON_STARTUP);
-
-		if (!do_restore || !nemo_window_restore_saved_tabs (window)) {
-			/* Fall back to a safe default location */
-			GFile *home = g_file_new_for_path (g_get_home_dir ());
-			nemo_window_go_to (window, home);
-			g_object_unref (home);
+		start_with_recent = g_settings_get_boolean (nemo_preferences, NEMO_PREFERENCES_START_WITH_RECENT);
+		if (!start_with_recent &&
+		    g_settings_get_boolean (nemo_preferences, NEMO_PREFERENCES_RESTORE_TABS_ON_STARTUP) &&
+		    nemo_window_restore_saved_tabs (window)) {
+			return;
 		}
+
+		g_autoptr(GFile) location = start_with_recent && nemo_recent_is_enabled ()
+		                         ? g_file_new_for_uri (NEMO_RECENT_URI)
+		                         : g_file_new_for_path (g_get_home_dir ());
+		nemo_window_go_to (window, location);
 	} else {
 		if (open_in_existing_window) {
 			/* Open one tab at each requested location in an existing window */
@@ -761,8 +764,7 @@ nemo_main_application_open (GApplication *app,
 	if (select_mode) {
 		nemo_application_show_items (NEMO_APPLICATION (app), files, n_files, NULL);
 	} else if (default_no_args) {
-		/* Treat this as a no-arg launch; open_windows() will attempt session restore
-		 * and fall back to Home if restore isn't possible. */
+		/* Let the primary instance apply the user's startup preferences. */
 		open_windows (self, NULL, 0, gdk_screen_get_default (), geometry, open_in_tabs, open_in_existing_window);
 	} else {
 		open_windows (self, files, n_files, gdk_screen_get_default (), geometry, open_in_tabs, open_in_existing_window);
@@ -865,6 +867,7 @@ nemo_main_application_local_command_line (GApplication *application,
 	gboolean open_in_existing_window = FALSE;
 	gboolean kill_shell = FALSE;
 	gboolean no_default_window = FALSE;
+	gboolean open_home = FALSE;
     gboolean no_desktop_ignored = FALSE;
 	gboolean fix_cache = FALSE;
     gboolean debug = FALSE;
@@ -888,6 +891,8 @@ nemo_main_application_local_command_line (GApplication *application,
              "Examples: nemo --geometry=+100+100, nemo --geometry=600x400, nemo --geometry=600x400+100+100.", "GEOMETRY" },
 		{ "no-default-window", 'n', 0, G_OPTION_ARG_NONE, &no_default_window,
 		  "Only create windows for explicitly specified URIs.", NULL },
+		{ "home", 0, 0, G_OPTION_ARG_NONE, &open_home,
+		  "Open the home folder regardless of startup preferences.", NULL },
         { "no-desktop", '\0', 0, G_OPTION_ARG_NONE, &no_desktop_ignored,
           "Ignored argument - left for compatibility only.", NULL },
 		{ "tabs", 't', 0, G_OPTION_ARG_NONE, &open_in_tabs,
@@ -1043,15 +1048,14 @@ post_registration:
 	}
 
 	if (files == NULL && !no_default_window) {
-		/* Original behavior: default to Home when no URIs are provided. */
+		/* GApplication requires a file even for an ordinary startup. */
 		files = g_malloc0 (2 * sizeof (GFile *));
 		len = 1;
 
 		files[0] = g_file_new_for_path (g_get_home_dir ());
 		files[1] = NULL;
 
-		/* Mark that this was a no-arg launch, not an explicit URI. */
-		used_default_location = TRUE;
+		used_default_location = !open_home;
 	}
 
 	/* Invoke "Open" to open in existing window or create new windows.
@@ -1064,8 +1068,6 @@ post_registration:
 			g_snprintf (concatOptions, 64, "SELECT=%d", open_in_tabs);
 		} else {
 			if (self->priv->geometry == NULL) {
-				/* If Home was synthesized because no URIs were passed, signal that
-				 * to the primary instance so it can attempt session restore. */
 				if (used_default_location) {
 					g_snprintf (concatOptions, 64, "DEFAULT=%d", open_in_tabs);
 				} else {
@@ -1142,6 +1144,27 @@ menu_state_changed_callback (NemoMainApplication *self)
 }
 
 static void
+update_icon_theme (void)
+{
+    GtkSettings *settings = gtk_settings_get_default ();
+    g_autofree char *name = g_settings_get_string (nemo_preferences, NEMO_PREFERENCES_ICON_THEME);
+
+    /* Override GTK only in the file manager, leaving nemo-desktop alone. */
+    if (*name && !strchr (name, G_DIR_SEPARATOR)) {
+        g_auto(GStrv) paths = NULL;
+        gtk_icon_theme_get_search_path (gtk_icon_theme_get_default (), &paths, NULL);
+        for (int i = 0; paths[i]; i++) {
+            g_autofree char *index = g_build_filename (paths[i], name, "index.theme", NULL);
+            if (g_file_test (index, G_FILE_TEST_IS_REGULAR)) {
+                g_object_set (settings, "gtk-icon-theme-name", name, NULL);
+                return;
+            }
+        }
+    }
+    gtk_settings_reset_property (settings, "gtk-icon-theme-name");
+}
+
+static void
 nemo_main_application_continue_startup (NemoApplication *app)
 {
 	NemoMainApplication *self = NEMO_MAIN_APPLICATION (app);
@@ -1156,6 +1179,12 @@ nemo_main_application_continue_startup (NemoApplication *app)
 
     nemo_application_check_required_directory (app, nemo_get_user_directory ());
     nemo_recent_init ();
+
+    g_autofree char *themes = nemo_get_icon_themes_directory ();
+    gtk_icon_theme_append_search_path (gtk_icon_theme_get_default (), themes);
+    g_signal_connect_swapped (nemo_preferences, "changed::" NEMO_PREFERENCES_ICON_THEME,
+                              G_CALLBACK (update_icon_theme), NULL);
+    update_icon_theme ();
 
 	/* register views */
 	nemo_icon_view_register ();

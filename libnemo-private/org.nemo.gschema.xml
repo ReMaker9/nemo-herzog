@@ -242,6 +242,14 @@
     <key name="network-trusted" type="as"><default>[]</default></key>
     <key name="network-notices" type="b"><default>true</default></key>
     <key name="network-discovery" type="b"><default>true</default></key>
+    <key name="applications-sidebar" type="b">
+      <default>true</default>
+      <summary>Show Programs in the sidebar</summary>
+    </key>
+    <key name="applications-folder-viewer" enum="org.nemo.FolderView">
+      <default>'icon-view'</default>
+      <summary>View used for installed programs</summary>
+    </key>
     <key name="recent-folder-viewer" enum="org.nemo.FolderView">
       <default>'list-view'</default>
       <summary>View used for recently opened files and folders</summary>
@@ -381,6 +389,11 @@
       <summary>Switch folder views when zooming with Ctrl and the mouse wheel</summary>
       <description>Continue from list to compact to icon view at the zoom limits. When disabled, zoom only within the current view.</description>
     </key>
+    <key name="icon-theme" type="s">
+      <default>''</default>
+      <summary>Icon theme for Nemo windows</summary>
+      <description>Leave empty to follow the desktop icon theme.</description>
+    </key>
     <key name="default-folder-viewer" enum="org.nemo.FolderView">
       <aliases>
         <alias value='icon_view' target='icon-view'/>
@@ -435,6 +448,11 @@
       <default>false</default>
       <summary>Whether to default to showing dual-pane view when a new window is opened</summary>
       <description>If set to true, new Nemo windows will default to showing two panes</description>
+    </key>
+    <key name="start-with-recent" type="b">
+      <default>false</default>
+      <summary>Open Recently Used on startup</summary>
+      <description>When launched without a location, open the personal Nemo history instead of restoring tabs. Use Home if history is disabled.</description>
     </key>
     <key name="restore-tabs-on-startup" type="b">
       <default>false</default>
@@ -617,6 +635,10 @@
       <default>[ 'name', 'size', 'type', 'date_modified' ]</default>
       <summary>Default list of columns visible in the list view</summary>
       <description>Default list of columns visible in the list view.</description>
+    </key>
+    <key name="applications-columns" type="as">
+      <default>['name', 'type']</default>
+      <summary>Visible columns in Programs</summary>
     </key>
     <key name="recent-columns" type="as">
       <default>[ 'name', 'date_accessed', 'where', 'type', 'size' ]</default>

@@ -222,7 +222,7 @@ Name[vi]=Nhà
 Name[zh_CN]=主目录
 Name[zh_HK]=家
 Name[zh_TW]=家目錄
-Exec=nemo %U
+Exec=nemo --home
 
 [Desktop Action open-computer]
 Name=Computer

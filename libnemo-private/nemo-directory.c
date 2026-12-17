@@ -24,6 +24,7 @@
 
 #include <config.h>
 #include "nemo-directory-private.h"
+#include "nemo-network.h"
 
 #include "nemo-directory-notify.h"
 #include "nemo-file-attributes.h"
@@ -551,6 +552,21 @@ nemo_directory_is_network (NemoDirectory *directory)
 {
     GFile *location = directory ? directory->details->location : NULL;
     return location && g_file_has_uri_scheme (location, "network") && !g_file_has_parent (location, NULL);
+}
+
+gboolean
+nemo_directory_is_applications (NemoDirectory *directory)
+{
+    GFile *location = directory ? directory->details->location : NULL;
+    return location && g_file_has_uri_scheme (location, NEMO_APPLICATIONS_SCHEME) &&
+           !g_file_has_parent (location, NULL);
+}
+
+gboolean
+nemo_directory_is_virtual (NemoDirectory *directory)
+{
+    return nemo_directory_is_nemo_recent (directory) || nemo_directory_is_applications (directory) ||
+           nemo_network_is_location (directory->details->location);
 }
 
 gboolean

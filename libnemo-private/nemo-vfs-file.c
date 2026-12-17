@@ -28,7 +28,6 @@
 
 #include "nemo-directory-notify.h"
 #include "nemo-directory-private.h"
-#include "nemo-network.h"
 #include "nemo-file-private.h"
 #include <glib/gi18n.h>
 
@@ -148,8 +147,7 @@ vfs_file_set_metadata (NemoFile           *file,
 	GFile *location;
 	char *gio_key;
 
-    if (nemo_directory_is_nemo_recent (file->details->directory) ||
-        nemo_network_is_location (file->details->directory->details->location)) {
+    if (nemo_directory_is_virtual (file->details->directory)) {
         return;
     }
 
@@ -187,8 +185,7 @@ vfs_file_set_metadata_as_list (NemoFile           *file,
 	GFileInfo *info;
 	char *gio_key;
 
-    if (nemo_directory_is_nemo_recent (file->details->directory) ||
-        nemo_network_is_location (file->details->directory->details->location)) {
+    if (nemo_directory_is_virtual (file->details->directory)) {
         return;
     }
 

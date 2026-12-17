@@ -77,6 +77,9 @@ file_key (NemoViewGroups *groups, NemoFile *file)
         return nemo_group_date (&groups->calendar, date);
     }
     case NEMO_GROUP_TYPE: {
+        if (nemo_directory_is_applications (file->details->directory) && file->details->description) {
+            return (NemoGroupKey) { 0, nemo_file_get_description (file), nemo_file_get_type_as_string (file) };
+        }
         if (nemo_directory_is_network (file->details->directory)) {
             NemoNetworkDevice *device = g_hash_table_lookup (nemo_network_devices (), file->details->name);
             if (device) {
@@ -278,6 +281,9 @@ sync_menu (NemoView *view)
     if (!actions) return;
     NemoViewGroups *groups = view->groups;
     view->syncing_groups = TRUE;
+    gtk_action_set_label (gtk_action_group_get_action (actions, "GroupType"),
+                          nemo_directory_is_applications (nemo_view_get_model (view))
+                          ? _("Program category") : _("File type"));
     gtk_radio_action_set_current_value (GTK_RADIO_ACTION (gtk_action_group_get_action (actions, "GroupNone")),
                                         groups ? groups->mode : NEMO_GROUP_NONE);
     GtkAction *reverse = gtk_action_group_get_action (actions, "GroupReverse");
@@ -311,7 +317,7 @@ nemo_view_groups_load (NemoView *view)
 
     g_autofree char *default_mode = g_settings_get_string (nemo_preferences, NEMO_PREFERENCES_GROUP_DEFAULT);
     g_autoptr(GVariant) state = load_state (view);
-    const char *mode = default_mode;
+    const char *mode = nemo_directory_is_applications (nemo_view_get_model (view)) ? "type" : default_mode;
     gboolean reversed = FALSE;
     g_auto(GStrv) collapsed = NULL;
     if (state) g_variant_get (state, "(&sb^as)", &mode, &reversed, &collapsed);

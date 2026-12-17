@@ -944,8 +944,10 @@ got_file_info_for_view_selection_callback (NemoFile *file,
 
 		mimetype = nemo_file_get_mime_type (file);
 
-        /* The virtual history has no writable GVfs folder metadata. */
-        if (g_file_has_uri_scheme (location, NEMO_RECENT_SCHEME)) {
+        /* Virtual folders have no writable GVfs folder metadata. */
+        if (g_file_has_uri_scheme (location, NEMO_APPLICATIONS_SCHEME)) {
+            view_id = nemo_global_preferences_get_folder_viewer_as_iid (NEMO_PREFERENCES_APPLICATIONS_FOLDER_VIEWER);
+        } else if (g_file_has_uri_scheme (location, NEMO_RECENT_SCHEME)) {
             view_id = nemo_global_preferences_get_folder_viewer_as_iid (NEMO_PREFERENCES_RECENT_FOLDER_VIEWER);
         } else if (nemo_global_preferences_get_ignore_view_metadata ()) {
             view_id = g_strdup (nemo_window_get_ignore_meta_view_id (window));
@@ -1904,7 +1906,9 @@ nemo_window_slot_set_content_view (NemoWindowSlot *slot,
 
 	file = nemo_file_get (slot->location);
 
-    if (g_file_has_uri_scheme (slot->location, NEMO_RECENT_SCHEME)) {
+    if (g_file_has_uri_scheme (slot->location, NEMO_APPLICATIONS_SCHEME)) {
+        nemo_global_preferences_set_folder_viewer_from_iid (NEMO_PREFERENCES_APPLICATIONS_FOLDER_VIEWER, id);
+    } else if (g_file_has_uri_scheme (slot->location, NEMO_RECENT_SCHEME)) {
         nemo_global_preferences_set_folder_viewer_from_iid (NEMO_PREFERENCES_RECENT_FOLDER_VIEWER, id);
     } else if (nemo_global_preferences_get_ignore_view_metadata ()) {
         nemo_window_set_ignore_meta_view_id (nemo_window_slot_get_window (slot), id);

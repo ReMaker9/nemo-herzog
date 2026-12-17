@@ -28,6 +28,7 @@
 
 #include "nemo-file-management-properties.h"
 
+#include <errno.h>
 #include <string.h>
 #include <time.h>
 #include <gtk/gtk.h>
@@ -40,6 +41,7 @@
 
 #include <libnemo-private/nemo-column-chooser.h>
 #include <libnemo-private/nemo-column-utilities.h>
+#include <libnemo-private/nemo-file-utilities.h>
 #include <libnemo-private/nemo-global-preferences.h>
 #include <libnemo-private/nemo-module.h>
 
@@ -1085,6 +1087,57 @@ reset_saved_viewers (GtkButton *button, gpointer user_data)
     g_settings_reset (nemo_preferences, NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS);
 }
 
+static void
+open_icon_themes_folder (GtkButton *button, gpointer user_data)
+{
+    g_autofree char *path = nemo_get_icon_themes_directory ();
+    g_autofree char *uri = g_filename_to_uri (path, NULL, NULL);
+    GtkWindow *window = GTK_WINDOW (gtk_widget_get_toplevel (GTK_WIDGET (button)));
+    g_autoptr(GError) error = NULL;
+
+    if (g_mkdir_with_parents (path, 0700) == 0 &&
+        gtk_show_uri_on_window (window, uri, GDK_CURRENT_TIME, &error)) {
+        return;
+    }
+    GtkWidget *dialog = gtk_message_dialog_new (window, GTK_DIALOG_DESTROY_WITH_PARENT,
+        GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, "%s", error ? error->message : g_strerror (errno));
+    g_signal_connect (dialog, "response", G_CALLBACK (gtk_widget_destroy), NULL);
+    gtk_widget_show (dialog);
+}
+
+static void
+setup_icon_themes (GtkBuilder *builder)
+{
+    GtkComboBoxText *combo = GTK_COMBO_BOX_TEXT (W ("nemo_icon_theme"));
+    g_auto(GStrv) paths = NULL;
+    g_autoptr(GHashTable) names = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+    gtk_icon_theme_get_search_path (gtk_icon_theme_get_default (), &paths, NULL);
+    for (int i = 0; paths[i]; i++) {
+        g_autoptr(GDir) dir = g_dir_open (paths[i], 0, NULL);
+        const char *name;
+        while (dir && (name = g_dir_read_name (dir))) {
+            if (!g_utf8_validate (name, -1, NULL) || g_hash_table_contains (names, name)) continue;
+            g_autofree char *index = g_build_filename (paths[i], name, "index.theme", NULL);
+            g_autoptr(GKeyFile) theme = g_key_file_new ();
+            if (g_key_file_load_from_file (theme, index, G_KEY_FILE_NONE, NULL) &&
+                g_key_file_has_key (theme, "Icon Theme", "Directories", NULL) &&
+                !g_key_file_get_boolean (theme, "Icon Theme", "Hidden", NULL)) {
+                g_hash_table_add (names, g_strdup (name));
+            }
+        }
+    }
+
+    gtk_combo_box_text_append (combo, "", _("Use desktop icons"));
+    GList *sorted = g_list_sort (g_hash_table_get_keys (names), (GCompareFunc) g_utf8_collate);
+    for (GList *l = sorted; l; l = l->next) {
+        gtk_combo_box_text_append (combo, l->data, l->data);
+    }
+    g_list_free (sorted);
+    gtk_combo_box_set_active (GTK_COMBO_BOX (combo), 0);
+    g_settings_bind (nemo_preferences, NEMO_PREFERENCES_ICON_THEME, combo, "active-id", G_SETTINGS_BIND_DEFAULT);
+    g_signal_connect (W ("open_icon_themes"), "clicked", G_CALLBACK (open_icon_themes_folder), NULL);
+}
+
 static  void
 nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
                                               GtkWindow   *window,
@@ -1245,6 +1298,8 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
     g_object_bind_property (W ("scroll_through_views"), "active", W ("choose_scroll_levels"),
                             "sensitive", G_BINDING_SYNC_CREATE);
     nemo_view_groups_bind_preferences (builder);
+    setup_icon_themes (builder);
+    bind_builder_bool (builder, nemo_preferences, "applications_sidebar", NEMO_PREFERENCES_APPLICATIONS_SIDEBAR);
     g_signal_connect (W ("choose_scroll_levels"), "clicked", G_CALLBACK (choose_scroll_levels), builder);
     bind_builder_bool (builder, nemo_preferences, "type_to_select", NEMO_PREFERENCES_TYPE_TO_SELECT);
     g_settings_bind (nemo_preferences, NEMO_PREFERENCES_RECENT_DAYS,
@@ -1308,6 +1363,10 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
     bind_builder_bool (builder, nemo_preferences,
                        NEMO_FILE_MANAGEMENT_PROPERTIES_RESTORE_TABS_ON_STARTUP_WIDGET,
                        NEMO_PREFERENCES_RESTORE_TABS_ON_STARTUP);
+    bind_builder_bool (builder, nemo_preferences, "start_with_recent", NEMO_PREFERENCES_START_WITH_RECENT);
+    g_object_bind_property (W ("start_with_recent"), "active",
+                            W (NEMO_FILE_MANAGEMENT_PROPERTIES_RESTORE_TABS_ON_STARTUP_WIDGET),
+                            "sensitive", G_BINDING_SYNC_CREATE | G_BINDING_INVERT_BOOLEAN);
 
     bind_builder_bool (builder, nemo_preferences,
                        NEMO_FILE_MANAGEMENT_PROPERTIES_IGNORE_VIEW_METADATA_WIDGET,

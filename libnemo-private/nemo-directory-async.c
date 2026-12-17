@@ -32,6 +32,7 @@
 #include "nemo-signaller.h"
 #include "nemo-global-preferences.h"
 #include "nemo-recent.h"
+#include "nemo-applications.h"
 #include "nemo-network.h"
 #include "nemo-link.h"
 #include <eel/eel-glib-extensions.h>
@@ -768,8 +769,7 @@ nemo_directory_monitor_add_internal (NemoDirectory *directory,
 	 * nemo almost always shows the whole directory anyway, and
 	 * it allows us to avoid one file monitor per file in a directory.
 	 */
-	if (directory->details->monitor == NULL && !nemo_directory_is_nemo_recent (directory) &&
-        !nemo_network_is_location (directory->details->location)) {
+	if (directory->details->monitor == NULL && !nemo_directory_is_virtual (directory)) {
 		directory->details->monitor = nemo_monitor_directory (directory->details->location);
 	}
 	
@@ -2079,22 +2079,50 @@ enumerate_children_callback (GObject *source_object,
 
 /* Use the same asynchronous file list and change notifications as a normal
  * directory, without asking GVfs to enumerate an application-local URI. */
+static void
+finish_virtual_files (DirectoryLoadState *state, GList *infos)
+{
+    if (state->directory) {
+        for (GList *l = infos; l; l = l->next) {
+            directory_load_one (state->directory, l->data);
+        }
+        directory_load_done (state->directory, NULL);
+    }
+    g_list_free_full (infos, g_object_unref);
+    directory_load_state_free (state);
+}
+
 static gboolean
 load_virtual_files (gpointer data)
 {
     DirectoryLoadState *state = data;
-    if (state->directory != NULL) {
-        GList *infos = nemo_directory_is_nemo_recent (state->directory)
-                     ? nemo_recent_get_file_infos ()
-                     : nemo_network_file_list (state->directory->details->location);
-        for (GList *l = infos; l != NULL; l = l->next) {
-            directory_load_one (state->directory, l->data);
-        }
-        g_list_free_full (infos, g_object_unref);
-        directory_load_done (state->directory, NULL);
+    GList *infos = NULL;
+    if (state->directory) {
+        infos = nemo_directory_is_nemo_recent (state->directory)
+              ? nemo_recent_get_file_infos ()
+              : nemo_network_file_list (state->directory->details->location);
     }
-    directory_load_state_free (state);
+    finish_virtual_files (state, infos);
     return G_SOURCE_REMOVE;
+}
+
+static void
+free_application_infos (gpointer infos)
+{
+    g_list_free_full (infos, g_object_unref);
+}
+
+/* Menu enumeration may read hundreds of desktop files, including on network homes. */
+static void
+load_applications (GTask *task, gpointer source, gpointer data, GCancellable *cancel)
+{
+    g_task_return_pointer (task, nemo_applications_get_file_list (), free_application_infos);
+}
+
+static void
+applications_loaded (GObject *source, GAsyncResult *result, gpointer data)
+{
+    finish_virtual_files (data, g_task_propagate_pointer (G_TASK (result), NULL));
 }
 
 /* Start monitoring the file list if it isn't already. */
@@ -2137,7 +2165,17 @@ start_monitoring_file_list (NemoDirectory *directory)
 	
 	directory->details->directory_load_in_progress = state;
 
-    if (nemo_directory_is_nemo_recent (directory) || nemo_network_is_location (directory->details->location)) {
+    if (nemo_directory_is_applications (directory)) {
+        if (!g_object_get_data (G_OBJECT (directory), "app-monitor")) {
+            GAppInfoMonitor *monitor = g_app_info_monitor_get ();
+            g_signal_connect_object (monitor, "changed", G_CALLBACK (mime_db_changed_callback), directory, 0);
+            g_object_set_data_full (G_OBJECT (directory), "app-monitor", monitor, g_object_unref);
+        }
+        g_autoptr(GTask) task = g_task_new (NULL, state->cancellable, applications_loaded, state);
+        g_task_run_in_thread (task, load_applications);
+        return;
+    }
+    if (nemo_directory_is_virtual (directory)) {
         g_idle_add (load_virtual_files, state);
         return;
     }
@@ -2515,7 +2553,8 @@ directory_count_start (NemoDirectory *directory,
 	}
 	*doing_io = TRUE;
 
-	if (!nemo_file_is_directory (file) || nemo_network_is_location (directory->details->location)) {
+	if (!nemo_file_is_directory (file) || nemo_directory_is_applications (directory) ||
+        nemo_network_is_location (directory->details->location)) {
 		file->details->directory_count_is_up_to_date = TRUE;
 		file->details->directory_count_failed = FALSE;
 		file->details->got_directory_count = FALSE;
@@ -3217,7 +3256,7 @@ query_info_callback (GObject *source_object,
 	nemo_file_ref (get_info_file);
 
 	error = NULL;
-    if (nemo_directory_is_nemo_recent (directory) || nemo_network_is_location (directory->details->location)) {
+    if (nemo_directory_is_virtual (directory)) {
         info = g_task_propagate_pointer (G_TASK (res), &error);
     } else {
         info = g_file_query_info_finish (G_FILE (source_object), res, &error);
@@ -3305,12 +3344,17 @@ file_info_start (NemoDirectory *directory,
 
 	directory->details->get_info_in_progress = state;
 
-    if (nemo_directory_is_nemo_recent (directory) || nemo_network_is_location (directory->details->location)) {
+    if (nemo_directory_is_virtual (directory)) {
         g_autoptr(GTask) task = g_task_new (NULL, state->cancellable, query_info_callback, state);
         const char *name = nemo_file_is_self_owned (file) ? NULL : file->details->name;
-        GFileInfo *info = nemo_directory_is_nemo_recent (directory)
-                          ? nemo_recent_get_file_info (name)
-                          : nemo_network_file_info (directory->details->location, name);
+        GFileInfo *info;
+        if (nemo_directory_is_applications (directory)) {
+            info = nemo_applications_get_file_info (name);
+        } else if (nemo_directory_is_nemo_recent (directory)) {
+            info = nemo_recent_get_file_info (name);
+        } else {
+            info = nemo_network_file_info (directory->details->location, name);
+        }
         if (info != NULL) {
             g_task_return_pointer (task, info, g_object_unref);
         } else {

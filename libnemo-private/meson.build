@@ -73,6 +73,7 @@ nemo_private_sources = [
   'nemo-network.c',
   'nemo-network-directory.c',
   'nemo-network-scan.c',
+  'nemo-applications.c',
   'nemo-recent.c',
   'nemo-search-directory-file.c',
   'nemo-search-directory.c',

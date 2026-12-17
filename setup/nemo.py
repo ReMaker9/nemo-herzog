@@ -49,7 +49,7 @@ def build(prefix):
         run("meson", "compile", "-C", build_dir, "-j", str(min(os.cpu_count() or 1, 8)))
         run("meson", "test", "-C", build_dir, "--no-rebuild", "--print-errorlogs",
             "Typeahead", "Scroll views", "Grouping", "Nemo history", "Text viewers",
-            "Programs", "Network", "Compare", env=dict(os.environ, GSETTINGS_BACKEND="memory"))
+            "Programs", "Applications", "Network", "Compare", env=dict(os.environ, GSETTINGS_BACKEND="memory"))
         run("meson", "install", "-C", build_dir, "--no-rebuild", "--quiet")
 
     locale = prefix / "share/locale"

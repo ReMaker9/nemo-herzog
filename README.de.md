@@ -40,6 +40,7 @@ Mit `./mint-setup nemo --remove` stellst du die **vorherigen Starter** wieder he
 | [Ansichten und Zoom](#ansichten-und-zoom) | <kbd>Strg</kbd> halten und am Mausrad drehen |
 | [Gruppierung](#gruppierung) | **Ansicht → Gruppieren nach** öffnen |
 | [Zuletzt verwendet](#zuletzt-verwendet) | Auf das Uhrensymbol in der Seitenleiste klicken |
+| [Installierte Programme](#installierte-programme) | Links **Programme** öffnen und einen Starter doppelt anklicken |
 | [Programme und Installationspakete](#programme-und-installationspakete) | Eine EXE, ein Skript oder ein Paket doppelt anklicken |
 | [Netzwerk](#netzwerk) | **Netzwerk** in der Seitenleiste öffnen und auf **ⓘ** klicken |
 | [Vergleich und Synchronisierung](#vergleich-und-synchronisierung) | <kbd>F3</kbd> drücken und links und rechts je einen Ordner öffnen |
@@ -77,6 +78,10 @@ Unter **Bearbeiten → Einstellungen → Verhalten** legst du fest, wie lange Ne
 </details>
 
 ## Ansichten und Zoom
+
+Unter **Bearbeiten → Einstellungen → Ansichten → Symbole in Nemo** kannst du ein eigenes Symbolthema wählen. Der Wechsel wird sofort in den Nemo-Fenstern sichtbar. Cinnamon und die Symbole auf dem Schreibtisch bleiben unverändert. **Symbolthema des Desktops** übernimmt wieder die Vorgabe von Cinnamon.
+
+Für ein zusätzliches Symbolthema klicke auf **Symbolordner öffnen**. Entpacke das Thema dort in einen eigenen Unterordner, zum Beispiel `MeinThema/index.theme` mit den zugehörigen Symbolen. Schließe die Einstellungen und öffne sie erneut, um das Thema auszuwählen.
 
 Mit **Strg + Mausrad** durchläufst du die Größen der Listenansicht, der Kompaktansicht und der Symbolansicht. In die andere Richtung geht es wieder zurück. Das Mausrad allein scrollt weiter durch den Ordner.
 
@@ -138,6 +143,10 @@ Unter **Bearbeiten → Einstellungen → Ansichten → Gruppierung** wählst du 
 
 ## Zuletzt verwendet
 
+Die Symbolansicht zeigt Vorschaubilder für lokale Dateien wie PNG und PDF. Dafür gelten die Vorschauoptionen der Originaldateien. Die Reihenfolge richtet sich weiterhin nach dem gewählten Sortierkriterium.
+
+Unter **Bearbeiten → Einstellungen → Verhalten** kannst du **Beim Start „Zuletzt verwendet“ öffnen** aktivieren. Dann zeigt Nemo beim Start ohne Ziel deinen persönlichen Verlauf. Die Wiederherstellung der Reiter pausiert, solange diese Option aktiv ist. Direkt geöffnete Ordner und die Menüaktion **Persönlicher Ordner** behalten ihr Ziel.
+
 Das Uhrensymbol links öffnet den Verlauf direkt im Dateibereich. Beim Sortieren nach **Zuletzt geöffnet** stehen die neuesten Einträge oben, unabhängig davon, ob es Dateien oder Ordner sind. Die Spalte **Speicherort** hilft bei gleichnamigen Dateien. Nemo merkt sich die Ansicht, die ausgewählten Spalten und auf Wunsch die Gruppierung.
 
 ![Nemo-Verlauf mit gleichnamigen Angeboten aus zwei Ordnern, Zeitstempeln und Dateigrößen.](docs/screenshots/recent-alle.png)
@@ -176,6 +185,14 @@ Mit **Speicherort öffnen** gelangst du zum Original. **Aus Verlauf entfernen** 
 [Details zu Filtern, Speicherung und Datenschutz](docs/recent-filters.md)
 
 </details>
+
+## Installierte Programme
+
+**Programme** in der Seitenleiste zeigt die sichtbaren Menüeinträge deiner Sitzung mit ihren Symbolen. Ein Doppelklick startet das ausgewählte Programm. Steam bleibt als Anwendung sichtbar, einzelne Steam-Spielverknüpfungen werden ausgeblendet. Unter **Bearbeiten → Einstellungen → Ansichten → „Programme“ in der Seitenleiste anzeigen** kannst du den Eintrag ausblenden.
+
+Nemo gruppiert die Starter zunächst nach **Programmkategorie**. **Systemprogramme** umfasst die Menüeinträge für Systemwerkzeuge und Einstellungen, darunter die Werkzeuge von Mint und Cinnamon. Über **Ansicht → Gruppieren nach** kannst du beispielsweise zum Anfangsbuchstaben wechseln. Die optionalen Größen- und Datumsspalten beziehen sich auf die Menüdatei.
+
+**Rechtsklick → Eigenschaften** oder **Alt + Eingabe** zeigt den Pfad zum Menüeintrag, die ausführbare Datei und den Startbefehl. Nemo erkennt Flatpak, Snap und AppImage anhand der Starter und fragt bei Debian-Paketen den Paketnamen über `dpkg-query` ab. Ob ein Debian-Paket über die Anwendungsverwaltung, APT oder eine lokale Datei installiert wurde, lässt sich daraus nicht ableiten. Fehlt ein Nachweis, erscheint **Unbekannt**.
 
 ## Programme und Installationspakete
 
@@ -323,12 +340,12 @@ Unter **Bearbeiten → Einstellungen → Vergleich** legst du die Vorgaben für 
 
 Diese Ausgabe wird unabhängig von Linux Mint entwickelt. Die Änderungen umfassen den Dateimanager, die Einstellungen, deutsche Übersetzungen und automatisierte Tests. Die Bildschirmaufnahmen zeigen die installierte Version unter Linux Mint 22.3 mit Cinnamon. Welche Anwendungen und Netzwerkdienste verfügbar sind, hängt vom jeweiligen System ab.
 
-Im vollständigen Release-Build mit Medienvorschau, EXIF und XMP wurden **34 Tests in acht Testgruppen** ausgeführt. In einem eingerichteten Meson-Build lassen sich diese Tests so wiederholen.
+Das Komplettpaket enthält **38 Tests in neun Testgruppen**. Einige Tests benötigen eine grafische Sitzung. In einem eingerichteten Meson-Build lassen sich diese Tests so wiederholen.
 
 ```sh
 meson test -C build --print-errorlogs \
   Typeahead "Scroll views" Grouping "Nemo history" \
-  "Text viewers" Programs Network Compare
+  "Text viewers" Programs Applications Network Compare
 ```
 
 Die ursprünglichen Lizenzbedingungen gelten weiter. Siehe [COPYING](COPYING), [COPYING.LIB](COPYING.LIB), [COPYING.EXTENSIONS](COPYING.EXTENSIONS) und [COPYING-DOCS](COPYING-DOCS).

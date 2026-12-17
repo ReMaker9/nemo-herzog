@@ -622,6 +622,45 @@ along with .  If not, see <http://www.gnu.org/licenses/>.
                                           </packing>
                                         </child>
                                         <child>
+                                          <object class="GtkBox">
+                                            <property name="visible">True</property>
+                                            <property name="spacing">8</property>
+                                            <child>
+                                              <object class="GtkImage">
+                                                <property name="visible">True</property>
+                                                <property name="icon-name">folder</property>
+                                                <property name="pixel-size">32</property>
+                                              </object>
+                                            </child>
+                                            <child>
+                                              <object class="GtkLabel">
+                                                <property name="visible">True</property>
+                                                <property name="label" translatable="yes">Icons in Nemo</property>
+                                                <property name="mnemonic-widget">nemo_icon_theme</property>
+                                              </object>
+                                            </child>
+                                            <child>
+                                              <object class="GtkComboBoxText" id="nemo_icon_theme">
+                                                <property name="visible">True</property>
+                                              </object>
+                                            </child>
+                                            <child>
+                                              <object class="GtkButton" id="open_icon_themes">
+                                                <property name="visible">True</property>
+                                                <property name="label" translatable="yes">Open Icons Folder</property>
+                                                <property name="tooltip-text" translatable="yes">Extract each theme into its own folder containing index.theme, then reopen Preferences. These themes are only used by Nemo.</property>
+                                              </object>
+                                            </child>
+                                          </object>
+                                        </child>
+                                        <child>
+                                          <object class="GtkCheckButton" id="applications_sidebar">
+                                            <property name="label" translatable="yes">Show Programs in the sidebar</property>
+                                            <property name="visible">True</property>
+                                            <property name="can-focus">True</property>
+                                          </object>
+                                        </child>
+                                        <child>
                                           <object class="GtkCheckButton" id="scroll_through_views">
                                             <property name="label" translatable="yes">Switch views when zooming with Ctrl + mouse wheel</property>
                                             <property name="tooltip-text" translatable="yes">Scroll up through the selected zoom levels of the list, compact and icon views. Scroll down to go back.</property>
@@ -1392,6 +1431,19 @@ along with .  If not, see <http://www.gnu.org/licenses/>.
                                           </packing>
                                         </child>
                                         <child>
+                                          <object class="GtkCheckButton" id="start_with_recent">
+                                            <property name="label" translatable="yes">Open Recently Used on startup</property>
+                                            <property name="tooltip-text" translatable="yes">Show files and folders opened in Nemo when no location is specified. This takes priority over restoring tabs.</property>
+                                            <property name="visible">True</property>
+                                            <property name="can-focus">True</property>
+                                          </object>
+                                          <packing>
+                                            <property name="expand">False</property>
+                                            <property name="fill">False</property>
+                                            <property name="position">4</property>
+                                          </packing>
+                                        </child>
+                                        <child>
                                           <object class="GtkCheckButton" id="restore_tabs_on_startup_checkbutton">
                                             <property name="label" translatable="yes">Restore last window tabs on startup</property>
                                             <property name="visible">True</property>
@@ -1405,7 +1457,7 @@ along with .  If not, see <http://www.gnu.org/licenses/>.
                                             <property name="expand">False</property>
                                             <property name="fill">False</property>
                                             <property name="padding">3</property>
-                                            <property name="position">4</property>
+                                            <property name="position">5</property>
                                           </packing>
                                         </child>
                                         <child>
@@ -1421,7 +1473,7 @@ along with .  If not, see <http://www.gnu.org/licenses/>.
                                           <packing>
                                             <property name="expand">False</property>
                                             <property name="fill">False</property>
-                                            <property name="position">5</property>
+                                            <property name="position">6</property>
                                           </packing>
                                         </child>
                                       </object>

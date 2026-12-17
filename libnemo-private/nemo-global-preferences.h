@@ -158,6 +158,7 @@ typedef enum
 
 /* The default folder viewer - one of the two enums below */
 #define NEMO_PREFERENCES_DEFAULT_FOLDER_VIEWER		"default-folder-viewer"
+#define NEMO_PREFERENCES_ICON_THEME                       "icon-theme"
 #define NEMO_PREFERENCES_INHERIT_FOLDER_VIEWER		"inherit-folder-viewer"
 
 #define NEMO_PREFERENCES_SHOW_FULL_PATH_TITLES      "show-full-path-titles"
@@ -166,6 +167,7 @@ typedef enum
 
 #define NEMO_PREFERENCES_START_WITH_DUAL_PANE "start-with-dual-pane"
 #define NEMO_PREFERENCES_RESTORE_TABS_ON_STARTUP "restore-tabs-on-startup"
+#define NEMO_PREFERENCES_START_WITH_RECENT "start-with-recent"
 #define NEMO_PREFERENCES_IGNORE_VIEW_METADATA "ignore-view-metadata"
 #define NEMO_PREFERENCES_SHOW_BOOKMARKS_IN_TO_MENUS "show-bookmarks-in-to-menus"
 #define NEMO_PREFERENCES_SHOW_PLACES_IN_TO_MENUS "show-places-in-to-menus"
@@ -173,6 +175,8 @@ typedef enum
 #define NEMO_PREFERENCES_RECENT_ENABLED "remember-recent-files"
 #define NEMO_PREFERENCES_RECENT_MAX_AGE "recent-files-max-age"
 #define NEMO_PREFERENCES_RECENT_DAYS "recent-days"
+#define NEMO_PREFERENCES_APPLICATIONS_SIDEBAR "applications-sidebar"
+#define NEMO_PREFERENCES_APPLICATIONS_FOLDER_VIEWER "applications-folder-viewer"
 #define NEMO_PREFERENCES_RECENT_FOLDER_VIEWER "recent-folder-viewer"
 
 #define NEMO_PREFERENCES_SIDEBAR_BOOKMARK_BREAKPOINT "sidebar-bookmark-breakpoint"
@@ -213,6 +217,7 @@ enum
 /* List View */
 #define NEMO_PREFERENCES_LIST_VIEW_DEFAULT_ZOOM_LEVEL		"default-zoom-level"
 #define NEMO_PREFERENCES_LIST_VIEW_DEFAULT_VISIBLE_COLUMNS		"default-visible-columns"
+#define NEMO_PREFERENCES_LIST_VIEW_APPLICATIONS_COLUMNS           "applications-columns"
 #define NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS                 "recent-columns"
 #define NEMO_PREFERENCES_LIST_VIEW_DEFAULT_COLUMN_ORDER		"default-column-order"
 #define NEMO_PREFERENCES_LIST_VIEW_ENABLE_EXPANSION         "enable-folder-expansion"

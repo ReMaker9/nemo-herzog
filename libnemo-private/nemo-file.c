@@ -442,9 +442,22 @@ nemo_file_update_metadata_from_info (NemoFile *file,
 	return changed;
 }
 
+static void
+clear_recent_thumbnail_target (NemoFile *file)
+{
+    NemoFile *target = file->details->recent_thumbnail_target;
+
+    if (target != NULL) {
+        g_signal_handlers_disconnect_by_func (target, nemo_file_changed, file);
+        nemo_file_monitor_remove (target, file);
+        g_clear_object (&file->details->recent_thumbnail_target);
+    }
+}
+
 void
 nemo_file_clear_info (NemoFile *file)
 {
+    clear_recent_thumbnail_target (file);
 	file->details->got_file_info = FALSE;
 	if (file->details->get_info_error) {
 		g_error_free (file->details->get_info_error);
@@ -792,6 +805,8 @@ finalize (GObject *object)
 #endif
 
 	g_assert (file->details->operations_in_progress == NULL);
+
+    clear_recent_thumbnail_target (file);
 
 	if (file->details->is_thumbnailing) {
 		uri = nemo_file_get_uri (file);
@@ -2367,6 +2382,10 @@ update_info_internal (NemoFile *file,
 
 	if (!file->details->got_custom_activation_uri && !nemo_file_is_in_trash (file)) {
 		activation_uri = g_file_info_get_attribute_string (info, G_FILE_ATTRIBUTE_STANDARD_TARGET_URI);
+        if (file->details->recent_thumbnail_target &&
+            g_strcmp0 (activation_uri, file->details->activation_uri) != 0) {
+            clear_recent_thumbnail_target (file);
+        }
 		if (activation_uri == NULL) {
 			if (file->details->activation_uri) {
 				g_free (file->details->activation_uri);
@@ -5024,6 +5043,33 @@ nemo_file_set_is_favorite (NemoFile *file,
     g_free (uri);
 }
 
+/* History rows have their own URI and opening time. Use the actual file for
+ * thumbnail lookup, generation and invalidation, without changing row order. */
+static NemoFile *
+recent_thumbnail_target (NemoFile *file)
+{
+    if (show_image_thumbs == NEMO_SPEED_TRADEOFF_NEVER ||
+        file->details->activation_uri == NULL || nemo_file_is_directory (file)) {
+        return NULL;
+    }
+
+    if (file->details->recent_thumbnail_target == NULL) {
+        g_autoptr(GFile) location = nemo_file_get_activation_location (file);
+        if (!g_file_is_native (location) || !g_file_has_uri_scheme (location, "file")) {
+            return NULL;
+        }
+
+        NemoFile *target = nemo_file_get (location);
+        file->details->recent_thumbnail_target = target;
+        g_signal_connect_object (target, "changed", G_CALLBACK (nemo_file_changed),
+                                 file, G_CONNECT_SWAPPED);
+        nemo_file_monitor_add (target, file, NEMO_FILE_ATTRIBUTE_INFO | NEMO_FILE_ATTRIBUTE_THUMBNAIL);
+    }
+
+    NemoFile *target = file->details->recent_thumbnail_target;
+    return target->details->got_file_info && !nemo_file_is_gone (target) ? target : NULL;
+}
+
 NemoIconInfo *
 nemo_file_get_icon (NemoFile *file,
 			int size,
@@ -5039,6 +5085,16 @@ nemo_file_get_icon (NemoFile *file,
 	if (file == NULL) {
 		return NULL;
 	}
+
+    if ((flags & NEMO_FILE_ICON_FLAGS_USE_THUMBNAILS) &&
+        nemo_directory_is_nemo_recent (file->details->directory)) {
+        NemoFile *target = recent_thumbnail_target (file);
+        if (target != NULL) {
+            file = target;
+        } else {
+            flags &= ~NEMO_FILE_ICON_FLAGS_USE_THUMBNAILS;
+        }
+    }
 
 	gicon = get_custom_icon (file);
 	if (gicon != NULL) {
@@ -7249,6 +7305,10 @@ get_description (NemoFile     *file,
     const char *mime_type;
 
     g_assert (NEMO_IS_FILE (file));
+
+    if (file->details->description && nemo_directory_is_applications (file->details->directory)) {
+        return g_strdup (_(file->details->description));
+    }
 
     mime_type = file->details->mime_type;
 

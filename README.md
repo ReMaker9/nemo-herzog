@@ -40,6 +40,7 @@ To **restore your previous launchers**, run `./mint-setup nemo --remove`. Settin
 | [Views and zoom](#views-and-zoom) | Hold <kbd>Ctrl</kbd> and turn the mouse wheel. |
 | [File groups](#file-groups) | Open **View → Group by**. |
 | [Recently Used](#recently-used) | Click the clock in the sidebar. |
+| [Installed programs](#installed-programs) | Open **Programs** in the sidebar and double-click a launcher. |
 | [Programs and installers](#programs-and-installers) | Double-click an EXE, a script, or a software package. |
 | [Network](#network) | Open **Network** in the sidebar and click **ⓘ**. |
 | [Folder comparison and synchronization](#folder-comparison-and-synchronization) | Press <kbd>F3</kbd> and open a different folder in each pane. |
@@ -77,6 +78,10 @@ Under **Edit → Preferences → Behavior**, set **Maximum pause between keys**.
 </details>
 
 ## Views and zoom
+
+Choose **Edit → Preferences → Views → Icons in Nemo** to change the icon theme immediately in Nemo windows. Cinnamon and the desktop icons keep their own theme. Choose **Use desktop icons** to follow Cinnamon again.
+
+To add another theme, click **Open Icons Folder**. Extract the theme into its own subfolder, for example `MyTheme/index.theme` alongside its icon directories. Close and reopen Preferences to select the new theme.
 
 Hold **Ctrl** and scroll up to move through the zoom levels in **List View**, **Compact View**, and **Icon View**. Scroll down to reverse the sequence. Scrolling without Ctrl moves through the folder as usual.
 
@@ -138,6 +143,10 @@ Under **Edit → Preferences → Views → Grouping**, choose the default for ne
 
 ## Recently Used
 
+Icon View shows thumbnails for local files such as PNG images and PDFs using the original files’ preview settings. Your chosen sort order is preserved.
+
+Enable **Edit → Preferences → Behavior → Open Recently Used on startup** to see your personal Nemo history when launching without a location. This pauses tab restoration until you turn the option off. Opening a specific folder or choosing the **Home** launcher action still opens that location.
+
 Click the clock in the sidebar to open your history in the current tab. Sort by **Last opened** to see the newest items first, with files and folders together. **Location** distinguishes files with the same name. Nemo remembers your view, visible columns, and optional grouping.
 
 ![Recently Used with two copies of Quote.txt in different locations, timestamps, and file sizes.](docs/screenshots/en/recent-all.png)
@@ -176,6 +185,14 @@ Use **Open Location** to find the original. **Remove from History** and the **De
 [History filters, storage, and privacy in German](docs/recent-filters.md)
 
 </details>
+
+## Installed programs
+
+**Programs** in the sidebar shows the launchers visible in your desktop session, with their icons. Double-click a launcher to start it. Steam is included, while individual Steam game shortcuts are filtered out. To hide the sidebar entry, clear **Edit → Preferences → Views → Show Programs in the sidebar**.
+
+The default grouping is **Program category**. **System Programs** includes system tools and settings, including Mint and Cinnamon utilities. Use **View → Group by** to switch to another grouping such as the first letter. Optional size and date columns refer to the launcher file.
+
+**Right-click → Properties** or **Alt + Enter** shows the menu entry path, executable and launch command. Nemo detects Flatpak, Snap and AppImage launchers and uses `dpkg-query` to identify Debian packages. Package ownership alone cannot distinguish between Software Manager, APT and a local installer. Unidentified sources are marked **Unknown**.
 
 ## Programs and installers
 
@@ -323,12 +340,12 @@ Under **Edit → Preferences → Comparison**, set defaults for subfolders, file
 
 This edition is developed independently of Linux Mint. It includes changes to the file manager and preferences, German translations, and automated tests. The screenshots were taken on Linux Mint 22.3 with Cinnamon. Available applications and network services vary by system.
 
-The release build with media previews, EXIF, and XMP passed **34 tests in eight groups**. To run those tests in a configured Meson build directory named `build`, use the following command.
+The complete edition includes **38 tests in nine groups**. Some tests require a graphical session. To run them in a configured Meson build directory named `build`, use the following command.
 
 ```sh
 meson test -C build --print-errorlogs \
   Typeahead "Scroll views" Grouping "Nemo history" \
-  "Text viewers" Programs Network Compare
+  "Text viewers" Programs Applications Network Compare
 ```
 
 The original licenses apply. See [COPYING](COPYING), [COPYING.LIB](COPYING.LIB), [COPYING.EXTENSIONS](COPYING.EXTENSIONS), and [COPYING-DOCS](COPYING-DOCS).
